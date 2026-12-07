@@ -1,0 +1,2525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Blocky Seas: Ultimate Pirate World</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=MedievalSharp&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b0f19;
+            font-family: 'Cinzel', serif;
+        }
+        .font-medieval { font-family: 'MedievalSharp', 'Cinzel', serif; }
+        .font-ui { font-family: 'Inter', sans-serif; }
+        #game-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 1;
+        }
+        /* Medieval Voxel UI Panels & Buttons */
+        .rblx-panel {
+            background: linear-gradient(180deg, rgba(28, 22, 18, 0.92) 0%, rgba(18, 14, 12, 0.95) 100%);
+            backdrop-filter: blur(8px);
+            border: 3px solid #855832;
+            box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.15), 0 8px 0 rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+        }
+        .rblx-btn {
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+            border-bottom: 4px solid rgba(0,0,0,0.55);
+            border-top: 1px solid rgba(255,255,255,0.25);
+            cursor: pointer;
+            border-radius: 8px;
+        }
+        .rblx-btn:hover { filter: brightness(1.1); }
+        .rblx-btn:active {
+            transform: translateY(3px);
+            border-bottom-width: 1px;
+        }
+        /* Virtual Joystick for Mobile */
+        #joystick-zone {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            background: rgba(245, 158, 11, 0.15);
+            border: 2px solid rgba(245, 158, 11, 0.45);
+            z-index: 20;
+            display: none;
+        }
+        #joystick-knob {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 54px;
+            height: 54px;
+            margin-top: -27px;
+            margin-left: -27px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fbbf24, #b45309);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+            pointer-events: none;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+        ::-webkit-scrollbar-thumb { background: #855832; border-radius: 4px; }
+        
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(250, 204, 21, 0.5); }
+            50% { box-shadow: 0 0 28px rgba(250, 204, 21, 0.95); }
+        }
+        .glow-gold { animation: pulseGlow 2s infinite; }
+    </style>
+</head>
+<body class="text-amber-50">
+
+    <!-- 3D Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- START OVERLAY: BEGIN AS HUMBLE VILLAGER -->
+    <div id="clan-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/90 backdrop-blur-md p-4 overflow-y-auto">
+        <div class="max-w-2xl w-full rblx-panel p-6 md:p-8 text-center">
+            <div class="inline-block px-4 py-1 rounded bg-amber-900/50 border border-amber-500 text-amber-300 text-xs font-bold tracking-widest uppercase mb-2">
+                🧹 FROM VILLAGE JANITOR TO PIRATE KING 👑
+            </div>
+            <h1 class="text-4xl md:text-6xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-orange-600 drop-shadow-md mb-3">
+                BLOCKY SEAS
+            </h1>
+            <p class="text-amber-200/85 text-sm md:text-base mb-5 max-w-xl mx-auto font-medieval leading-relaxed">
+                Every legend starts from nothing. Begin your journey as a humble <b>Port Haven Janitor</b>! Sweep village debris, chop timber, and sell goods to earn your first gold. Then <b>Join a Clan or Found Your Own Custom Clan</b>, buy your first ship, recruit AI crewmates, wage wars, and claim the Crown!
+            </p>
+
+            <!-- Rags-to-Riches Progression Roadmap -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6 text-xs font-ui">
+                <div class="bg-stone-900/90 p-2.5 rounded border border-amber-600/40">
+                    <div class="text-xl mb-1">🧹</div>
+                    <div class="font-bold text-amber-300">1. Villager</div>
+                    <div class="text-[11px] text-stone-400">Clean & Harvest</div>
+                </div>
+                <div class="bg-stone-900/90 p-2.5 rounded border border-amber-600/40">
+                    <div class="text-xl mb-1">🚩</div>
+                    <div class="font-bold text-emerald-300">2. Clan</div>
+                    <div class="text-[11px] text-stone-400">Join or Create</div>
+                </div>
+                <div class="bg-stone-900/90 p-2.5 rounded border border-amber-600/40">
+                    <div class="text-xl mb-1">⛵</div>
+                    <div class="font-bold text-sky-300">3. Captain</div>
+                    <div class="text-[11px] text-stone-400">Buy Ship & Crew</div>
+                </div>
+                <div class="bg-stone-900/90 p-2.5 rounded border border-amber-600/40">
+                    <div class="text-xl mb-1">👑</div>
+                    <div class="font-bold text-yellow-400">4. King</div>
+                    <div class="text-[11px] text-stone-400">Wage Wars & Rule</div>
+                </div>
+            </div>
+
+            <button onclick="startAsVillager()" class="rblx-btn glow-gold w-full py-4 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-stone-950 font-black text-lg md:text-xl tracking-wider uppercase shadow-2xl border-2 border-amber-200 mb-4">
+                🧹 Begin Life as a Village Janitor
+            </button>
+
+            <div class="text-xs text-amber-200/70 flex flex-wrap justify-center gap-4 font-ui">
+                <span>🖥️ <b>PC:</b> Click canvas for Mouse Lock • WASD Move • Space Jump • E Clean/Interact • F Broom/Sword/Cannons</span>
+                <span>📱 <b>Mobile:</b> Virtual Joystick • Drag Screen to Look • Touch Action Buttons</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN HUD (Visible In-Game) -->
+    <div id="hud" class="fixed inset-0 pointer-events-none z-10 hidden flex flex-col justify-between p-3 md:p-4">
+        
+        <!-- TOP BAR -->
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            
+            <!-- Left: Rank, Crown Progress, Gold & Ship HP -->
+            <div class="flex flex-col gap-2 pointer-events-auto">
+                <div class="rblx-panel px-3.5 py-2 flex items-center gap-3">
+                    <div id="hud-clan-badge" class="w-11 h-11 rounded bg-stone-900 border-2 border-amber-500/60 flex items-center justify-center text-2xl shadow-inner">
+                        🧹
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="hud-rank-title" class="font-bold text-xs md:text-sm tracking-wider uppercase text-amber-400">🧹 Village Janitor</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-600/40 text-amber-200 font-ui" id="hud-mode-badge">ON FOOT</span>
+                        </div>
+                        <div class="flex items-center gap-3 mt-0.5 font-ui">
+                            <span class="text-yellow-400 font-bold text-sm md:text-base flex items-center gap-1">
+                                🪙 <span id="hud-gold">15</span>
+                            </span>
+                            <span class="text-amber-300 font-semibold text-xs flex items-center gap-1">
+                                👑 Fame: <span id="hud-fame">0</span>/1000
+                            </span>
+                            <span class="text-emerald-300 font-semibold text-xs flex items-center gap-1">
+                                🧑‍🤝‍🧑 Crew: <span id="hud-crew-count">0</span>/4
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ship Hull (Hidden until player buys/owns a ship) -->
+                <div id="ship-status-panel" class="rblx-panel px-3.5 py-2 hidden flex-col gap-1 font-ui">
+                    <div class="flex justify-between text-xs font-bold">
+                        <span id="hud-ship-name" class="text-amber-300">⛵ Sloop</span>
+                        <span id="hud-ship-hp-text">150 / 150 HP</span>
+                    </div>
+                    <div class="w-52 md:w-60 h-2.5 bg-stone-900 rounded overflow-hidden border border-amber-700/50">
+                        <div id="hud-ship-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-200" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- KRAKEN BOSS HEALTH BAR (Appears when near Kraken) -->
+                <div id="kraken-boss-bar" class="rblx-panel px-3.5 py-2 hidden flex-col gap-1 border-purple-500">
+                    <div class="flex justify-between text-xs font-bold text-purple-300">
+                        <span>🐙 ABYSSAL KRAKEN (LEVIATHAN)</span>
+                        <span id="kraken-hp-text">1500 / 1500</span>
+                    </div>
+                    <div class="w-52 md:w-60 h-3 bg-stone-950 rounded overflow-hidden border border-purple-500/60">
+                        <div id="kraken-hp-fill" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-rose-500 transition-all duration-150" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center: Active Quest / Rival Tracker -->
+            <div class="rblx-panel px-4 py-2 max-w-xs md:max-w-sm pointer-events-auto hidden sm:block">
+                <div class="flex items-center justify-between gap-2 mb-0.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">📜 Career & Quests</span>
+                    <button onclick="toggleModal('missions-modal')" class="text-[10px] bg-amber-800/60 hover:bg-amber-700 text-amber-100 px-2 py-0.5 rounded font-ui font-semibold">Quests</button>
+                </div>
+                <div id="hud-mission-title" class="font-bold text-sm text-white">Janitor Duty: Sweep Port Haven</div>
+                <div id="hud-mission-desc" class="text-xs text-amber-100/75 font-ui">Walk up to village trash/mud piles and press E to sweep for coins!</div>
+                <div class="mt-1 flex items-center justify-between text-xs font-ui">
+                    <span id="hud-mission-progress" class="text-emerald-400 font-bold">0 / 4</span>
+                    <span id="hud-mission-reward" class="text-yellow-400 font-bold">🪙 65</span>
+                </div>
+            </div>
+
+            <!-- Right: Menu Buttons & Radar -->
+            <div class="flex flex-col items-end gap-2 pointer-events-auto">
+                <div class="flex flex-wrap gap-1.5 justify-end font-ui">
+                    <button onclick="toggleModal('clan-modal')" class="rblx-btn bg-rose-800 hover:bg-rose-700 px-2.5 py-2 font-bold text-xs flex items-center gap-1 shadow-lg">
+                        🚩 <span class="hidden md:inline">Clan</span>
+                    </button>
+                    <button onclick="toggleModal('crew-modal')" class="rblx-btn bg-purple-800 hover:bg-purple-700 px-2.5 py-2 font-bold text-xs flex items-center gap-1 shadow-lg">
+                        🧑‍🤝‍🧑 <span class="hidden md:inline">Crew</span>
+                    </button>
+                    <button onclick="toggleModal('missions-modal')" class="rblx-btn bg-amber-700 hover:bg-amber-600 px-2.5 py-2 font-bold text-xs flex items-center gap-1 shadow-lg">
+                        📜 <span class="hidden md:inline">Quests</span>
+                    </button>
+                    <button onclick="toggleModal('shipyard-modal')" class="rblx-btn bg-sky-800 hover:bg-sky-700 px-2.5 py-2 font-bold text-xs flex items-center gap-1 shadow-lg">
+                        🚢 <span class="hidden md:inline">Shipyard</span>
+                    </button>
+                    <button onclick="toggleModal('inventory-modal')" class="rblx-btn bg-emerald-800 hover:bg-emerald-700 px-2.5 py-2 font-bold text-xs flex items-center gap-1 shadow-lg">
+                        🎒 <span class="hidden md:inline">Cargo</span> (<span id="hud-cargo-count">0</span>)
+                    </button>
+                    <button id="btn-mouselock" onclick="requestMouseLock()" class="rblx-btn bg-stone-800 hover:bg-stone-700 px-2.5 py-2 font-bold text-xs hidden md:flex items-center gap-1 shadow-lg" title="Lock Mouse">
+                        🖱️ <span id="mouselock-label">Lock Mouse</span>
+                    </button>
+                    <button onclick="toggleMobileControls()" class="rblx-btn bg-stone-700 hover:bg-stone-600 px-2.5 py-2 font-bold text-xs flex items-center gap-1 shadow-lg" title="Toggle Touch Controls">
+                        📱
+                    </button>
+                </div>
+
+                <!-- Mini Radar -->
+                <div class="rblx-panel p-1.5 relative">
+                    <canvas id="radar-canvas" width="112" height="112" class="rounded bg-slate-950 block"></canvas>
+                    <div class="text-[9px] text-center text-amber-300/80 mt-0.5 font-ui font-semibold">🐙 KRAKEN • 👑 RIVALS</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER TOAST BANNER -->
+        <div id="toast-container" class="self-center flex flex-col items-center gap-2 my-auto pointer-events-none"></div>
+
+        <!-- INTERACTION PROMPT -->
+        <div id="interact-prompt" class="self-center mb-2 hidden pointer-events-auto">
+            <button onclick="triggerPrimaryInteract()" class="rblx-btn glow-gold bg-gradient-to-r from-amber-600 to-yellow-500 text-stone-950 font-extrabold px-5 py-2.5 text-sm md:text-base flex items-center gap-2 shadow-2xl border-2 border-amber-200 font-ui">
+                <span id="interact-key" class="bg-stone-900 text-amber-300 px-2 py-0.5 rounded text-xs">E</span>
+                <span id="interact-text">Sweep Debris</span>
+            </button>
+        </div>
+
+        <!-- BOTTOM BAR -->
+        <div class="flex items-end justify-between w-full font-ui">
+            <div class="w-44 h-28 hidden md:block pointer-events-none">
+                <div class="rblx-panel p-2.5 text-[11px] text-amber-100/80 space-y-1">
+                    <div><b class="text-amber-300">WASD:</b> Walk / Sail</div>
+                    <div><b class="text-amber-300">Space:</b> Jump / Anchor</div>
+                    <div><b class="text-amber-300">E:</b> Clean / Chop / Dock</div>
+                    <div><b class="text-amber-300">F / Click:</b> Swing / Cannons</div>
+                </div>
+            </div>
+
+            <div id="action-buttons" class="flex flex-wrap gap-2 justify-end pointer-events-auto ml-auto">
+                <button id="btn-warp-ship" onclick="teleportToShip()" class="rblx-btn bg-indigo-800 hover:bg-indigo-700 px-3 py-3 font-bold text-xs md:text-sm shadow-lg hidden">
+                    ⚓ Summon Ship
+                </button>
+                <button id="btn-action-e" onclick="triggerPrimaryInteract()" class="rblx-btn bg-amber-500 hover:bg-amber-400 text-stone-950 px-4 py-3 font-extrabold text-sm md:text-base shadow-lg">
+                    🧹 Sweep (E)
+                </button>
+                <button id="btn-jump" onclick="triggerJump()" class="rblx-btn bg-stone-700 hover:bg-stone-600 px-3.5 py-3 font-bold text-sm md:text-base shadow-lg">
+                    ⬆️ Jump
+                </button>
+                <button id="btn-fire" onclick="fireOrAttack()" class="rblx-btn bg-rose-700 hover:bg-rose-600 px-5 py-3 font-extrabold text-sm md:text-base shadow-lg border-2 border-rose-400">
+                    🧹 SWEEP / SLASH
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIRTUAL JOYSTICK FOR MOBILE -->
+    <div id="joystick-zone">
+        <div id="joystick-knob"></div>
+    </div>
+
+    <!-- MODAL 0: JOIN CLAN OR FOUND CUSTOM CLAN -->
+    <div id="clan-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+        <div class="rblx-panel max-w-3xl w-full p-6 max-h-[88vh] flex flex-col overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-amber-700/40 pb-3 mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-amber-400">🚩 Join a Clan or Found Your Own Dynasty</h2>
+                    <p class="text-xs text-amber-200/75 font-ui">Align with a legendary faction or spend 🪙 60 Gold to found your own custom clan!</p>
+                </div>
+                <button onclick="toggleModal('clan-modal')" class="rblx-btn bg-rose-700 px-3 py-1 font-bold text-sm font-ui">✕</button>
+            </div>
+
+            <!-- Existing 3 Clans -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5 font-ui">
+                <div class="bg-blue-950/70 p-3.5 rounded border border-blue-400/50 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xl font-bold text-white mb-1">🛡️ Defender</div>
+                        <p class="text-xs text-blue-200 mb-2">+35% Ship Hull Armor, +15% Village Trade Profit.</p>
+                    </div>
+                    <button onclick="joinPresetClan('defender')" class="rblx-btn w-full py-2 bg-blue-600 hover:bg-blue-500 font-bold text-xs">
+                        Join Defender (Free)
+                    </button>
+                </div>
+
+                <div class="bg-emerald-950/70 p-3.5 rounded border border-emerald-400/50 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xl font-bold text-white mb-1">⚡ Striker</div>
+                        <p class="text-xs text-emerald-200 mb-2">+30% Ship Speed & Reload, +35% Harvest Yield.</p>
+                    </div>
+                    <button onclick="joinPresetClan('striker')" class="rblx-btn w-full py-2 bg-emerald-600 hover:bg-emerald-500 font-bold text-xs">
+                        Join Striker (Free)
+                    </button>
+                </div>
+
+                <div class="bg-rose-950/70 p-3.5 rounded border border-rose-400/50 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xl font-bold text-white mb-1">🏴‍☠️ Pirate</div>
+                        <p class="text-xs text-rose-200 mb-2">+35% Cannon & Sword Damage, +30% War Gold.</p>
+                    </div>
+                    <button onclick="joinPresetClan('pirate')" class="rblx-btn w-full py-2 bg-rose-600 hover:bg-rose-500 font-bold text-xs">
+                        Join Pirate (Free)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Create New Custom Clan -->
+            <div class="bg-stone-900/95 p-4 rounded border-2 border-amber-500/50 font-ui">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-bold text-base text-amber-300">👑 Found a Brand-New Clan (Custom Banner & Perks)</h3>
+                    <span class="text-xs font-bold text-yellow-400">Cost: 🪙 60 Gold</span>
+                </div>
+                <p class="text-xs text-stone-300 mb-3">Create your own sovereign clan! Grants balanced +20% Hull, +20% Speed, +20% Damage & +20% Gold.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input id="custom-clan-name" type="text" maxlength="18" placeholder="Enter Clan Name..." class="bg-stone-950 border border-amber-600/50 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                    <select id="custom-clan-color" class="bg-stone-950 border border-amber-600/50 rounded px-3 py-2 text-sm text-white">
+                        <option value="0xf59e0b">🟡 Imperial Gold</option>
+                        <option value="0x9333ea">🟣 Royal Amethyst</option>
+                        <option value="0x06b6d4">🔵 Abyssal Cyan</option>
+                        <option value="0xec4899">🌸 Crimson Rose</option>
+                    </select>
+                    <button onclick="createCustomClan()" class="rblx-btn bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs py-2 px-4">
+                        🚩 Found Clan (🪙 60)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: AI CREW COMPANIONS -->
+    <div id="crew-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="rblx-panel max-w-2xl w-full p-6 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-amber-700/40 pb-3 mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-purple-300">🧑‍🤝‍🧑 Tavern AI Crew Recruitment</h2>
+                    <p class="text-xs text-amber-200/75 font-ui">AI Crewmates follow you on islands, slash enemies, and fire extra ship cannons!</p>
+                </div>
+                <button onclick="toggleModal('crew-modal')" class="rblx-btn bg-rose-700 px-3 py-1 font-bold text-sm font-ui">✕</button>
+            </div>
+            <div id="crew-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1 font-ui"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: VILLAGER DIALOGUE -->
+    <div id="villager-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="rblx-panel max-w-lg w-full p-6 flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-amber-700/40 pb-3">
+                <div class="flex items-center gap-3">
+                    <span id="villager-icon" class="text-3xl">🧔</span>
+                    <div>
+                        <h3 id="villager-name" class="text-xl font-bold text-amber-300">Elder Barnaby</h3>
+                        <span id="villager-role" class="text-xs text-amber-200/70 font-ui">Port Haven Tavern Keeper</span>
+                    </div>
+                </div>
+                <button onclick="toggleModal('villager-modal')" class="rblx-btn bg-rose-700 px-3 py-1 font-bold text-sm font-ui">✕</button>
+            </div>
+            <p id="villager-dialogue" class="text-sm text-amber-50 bg-stone-900/90 p-4 rounded border border-amber-800/50 font-medieval leading-relaxed">
+                "Ahoy Captain! Beware the dark waters to the northeast—the Abyssal Kraken has awakened, and Rival Pirate Lords seek the Crown!"
+            </p>
+            <div class="flex flex-wrap gap-2 justify-end font-ui">
+                <button onclick="villagerGiftOrHeal()" class="rblx-btn bg-emerald-700 hover:bg-emerald-600 px-4 py-2 text-xs font-bold">
+                    🍖 Feast & Heal Crew (Free)
+                </button>
+                <button onclick="toggleModal('inventory-modal')" class="rblx-btn bg-amber-500 hover:bg-amber-400 text-stone-950 px-4 py-2 text-xs font-extrabold">
+                    💰 Trade Goods
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: MISSIONS & RIVAL LEADERBOARD -->
+    <div id="missions-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="rblx-panel max-w-2xl w-full p-6 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-amber-700/40 pb-3 mb-3">
+                <h2 class="text-2xl font-bold text-amber-400">👑 Path to Pirate King & Quests</h2>
+                <button onclick="toggleModal('missions-modal')" class="rblx-btn bg-rose-700 px-3 py-1 font-bold text-sm font-ui">✕</button>
+            </div>
+            <!-- Rival Leaderboard Mini-Section -->
+            <div class="bg-stone-900/90 p-3 rounded border border-amber-700/40 mb-3 font-ui">
+                <div class="text-xs font-bold text-amber-300 uppercase mb-1.5">⚔️ Rival Pirate Lords (Reach 1,000 Fame to Become Pirate King!)</div>
+                <div id="rivals-board" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+            </div>
+            <div id="missions-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1 font-ui"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: SHIPYARD -->
+    <div id="shipyard-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="rblx-panel max-w-3xl w-full p-6 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-amber-700/40 pb-3 mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-sky-400">🚢 Royal & Medieval Shipyard</h2>
+                    <p class="text-xs text-amber-200/75 font-ui">Upgrade your fleet to battle Rival Lords and the Abyssal Kraken!</p>
+                </div>
+                <button onclick="toggleModal('shipyard-modal')" class="rblx-btn bg-rose-700 px-3 py-1 font-bold text-sm font-ui">✕</button>
+            </div>
+
+            <div class="bg-stone-900/90 p-3.5 rounded border border-amber-700/40 mb-4 flex flex-wrap items-center justify-between gap-3 font-ui">
+                <div>
+                    <div class="text-sm font-bold text-white">Hull & Artillery Maintenance</div>
+                    <div class="text-xs text-amber-200/70">Repair ship planks or forge heavier cannonballs</div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="repairShip()" class="rblx-btn bg-emerald-700 hover:bg-emerald-600 px-3 py-2 text-xs font-bold">
+                        🔧 Repair Hull (🪙 40)
+                    </button>
+                    <button onclick="upgradeCannons()" class="rblx-btn bg-amber-600 hover:bg-amber-500 px-3 py-2 text-xs font-bold">
+                        🔥 Upgrade Cannons Lv.<span id="cannon-lvl">1</span> (🪙 <span id="cannon-cost">150</span>)
+                    </button>
+                </div>
+            </div>
+
+            <div id="ships-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1 font-ui"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: VILLAGE MARKET & CARGO -->
+    <div id="inventory-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="rblx-panel max-w-xl w-full p-6 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-amber-700/40 pb-3 mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-emerald-400">🎒 Cargo Hold & Medieval Market</h2>
+                    <p id="market-status-text" class="text-xs text-amber-200/75 font-ui">Sell harvested timber, crystals, and Kraken trophies at any village!</p>
+                </div>
+                <button onclick="toggleModal('inventory-modal')" class="rblx-btn bg-rose-700 px-3 py-1 font-bold text-sm font-ui">✕</button>
+            </div>
+
+            <div id="cargo-list" class="space-y-2 overflow-y-auto flex-1 mb-4 font-ui"></div>
+
+            <div class="border-t border-amber-700/40 pt-3 flex items-center justify-between font-ui">
+                <div class="text-sm font-bold">Total Value: <span id="cargo-total-value" class="text-yellow-400">🪙 0</span></div>
+                <button id="btn-sell-all" onclick="sellAllCargo()" class="rblx-btn bg-yellow-500 hover:bg-yellow-400 text-stone-950 px-5 py-2.5 font-extrabold text-sm">
+                    💰 Sell All at Village
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. GAME STATE & CATALOGS (VILLAGER -> CLAN -> SHIP CAPTAIN -> KING)
+        // =========================================================================
+        const CLANS = {
+            none: {
+                id: 'none', name: 'Port Villager', icon: '🧹', color: 0x78716c,
+                hpMult: 1.0, speedMult: 1.0, dmgMult: 1.0, harvestMult: 1.0, tradeMult: 1.0, killGoldMult: 1.0
+            },
+            defender: {
+                id: 'defender', name: 'Defender', icon: '🛡️', color: 0x1d4ed8,
+                hpMult: 1.35, speedMult: 1.0, dmgMult: 1.0, harvestMult: 1.0, tradeMult: 1.15, killGoldMult: 1.0
+            },
+            striker: {
+                id: 'striker', name: 'Striker', icon: '⚡', color: 0x047857,
+                hpMult: 1.0, speedMult: 1.3, dmgMult: 1.1, harvestMult: 1.35, tradeMult: 1.0, killGoldMult: 1.1
+            },
+            pirate: {
+                id: 'pirate', name: 'Pirate', icon: '🏴‍☠️', color: 0xbe123c,
+                hpMult: 1.1, speedMult: 1.1, dmgMult: 1.35, harvestMult: 1.0, tradeMult: 1.0, killGoldMult: 1.3
+            }
+        };
+
+        const CREW_TYPES = [
+            { id: 'guard', name: 'Ironclad Knight', role: 'Defender & Tank', icon: '🛡️', cost: 120, color: 0x3b82f6, bonusDesc: '+15% Ship Hull & Melees Skeletons', dmg: 18 },
+            { id: 'ranger', name: 'Crossbow Ranger', role: 'Sharpshooter', icon: '🏹', cost: 150, color: 0x10b981, bonusDesc: '+1 Extra Cannonball per Broadside', dmg: 22 },
+            { id: 'buccaneer', name: 'Crimson Buccaneer', role: 'Berserker', icon: '⚔️', cost: 180, color: 0xe11d48, bonusDesc: '+20% Sword & Cannon Damage', dmg: 28 },
+            { id: 'alchemist', name: 'Lantern Alchemist', role: 'Healer & Scholar', icon: '🧪', cost: 220, color: 0xa855f7, bonusDesc: 'Auto-repairs Ship Hull over time', dmg: 16 }
+        ];
+
+        const SHIPS_CATALOG = [
+            { id: 'sloop', name: 'Starter Sloop', price: 100, hp: 160, speed: 24, turnSpeed: 1.8, cannons: 2, scale: 1.0, color: 0x78350f, desc: 'Your first wooden boat! Earn 🪙 100 as a janitor & trader to buy.' },
+            { id: 'clipper', name: 'Swift Clipper', price: 320, hp: 250, speed: 34, turnSpeed: 2.1, cannons: 4, scale: 1.25, color: 0x0f766e, desc: 'Twin-mast medieval racer built for rapid raids.' },
+            { id: 'frigate', name: 'Navy Frigate', price: 650, hp: 420, speed: 28, turnSpeed: 1.5, cannons: 6, scale: 1.55, color: 0x1e3a8a, desc: 'Reinforced heavy warship with triple broadsides.' },
+            { id: 'galleon', name: 'War Galleon', price: 1200, hp: 680, speed: 26, turnSpeed: 1.3, cannons: 8, scale: 1.9, color: 0x881337, desc: 'Colossal multi-deck dreadnought with heavy firepower.' },
+            { id: 'leviathan', name: 'Sovereign Man-O-War', price: 2500, hp: 1200, speed: 30, turnSpeed: 1.2, cannons: 12, scale: 2.35, color: 0x1e1b4b, desc: 'Flagship of the Pirate King. Rules every ocean.' }
+        ];
+
+        const RESOURCES = {
+            wood: { name: 'Oak Timber', icon: '🪵', value: 18 },
+            coconut: { name: 'Golden Coconuts', icon: '🥥', value: 25 },
+            crystal: { name: 'Aether Crystals', icon: '💎', value: 55 },
+            crate: { name: 'Royal Relic Chest', icon: '📦', value: 85 },
+            krakenTooth: { name: 'Kraken Fang Trophy', icon: '🦷', value: 350 }
+        };
+
+        const MISSIONS_POOL = [
+            { id: 'm0', title: 'Janitor Duty: Sweep Port Haven', desc: 'Sweep 4 trash & mud piles around the village with E or F.', type: 'clean', req: 4, reward: 65, fame: 40 },
+            { id: 'm1', title: 'Medieval Timber Harvest', desc: 'Chop 4 Oak Timber from island trees and sell at the market.', type: 'harvest', targetType: 'wood', req: 4, reward: 120, fame: 70 },
+            { id: 'm2', title: 'Island Skeleton Purge', desc: 'Defeat 3 Island Skeletons with your weapon & crew.', type: 'skeleton', req: 3, reward: 220, fame: 120 },
+            { id: 'm3', title: 'Naval Skirmish', desc: 'Command your ship and sink 2 Enemy or Rival Warships.', type: 'kill', req: 2, reward: 380, fame: 200 },
+            { id: 'm4', title: 'Slayer of the Deep', desc: 'Defeat the colossal Abyssal Kraken!', type: 'kraken', req: 1, reward: 1000, fame: 500 }
+        ];
+
+        const state = {
+            started: false,
+            clan: CLANS.none,
+            hasClan: false,
+            gold: 15,
+            fame: 0,
+            cleanedCount: 0,
+            isPirateKing: false,
+            mode: 'foot', // Starts ON FOOT as a Village Janitor!
+            shipId: null,
+            ownedShips: [], // Starts with NO ship! Must earn gold & buy first ship
+            shipHp: 160,
+            shipMaxHp: 160,
+            shipVel: 0, // Physics momentum velocity
+            shipAngVel: 0, // Physics angular momentum
+            cannonLevel: 1,
+            cannonCooldown: 0,
+            swordCooldown: 0,
+            inventory: { wood: 0, coconut: 0, crystal: 0, crate: 0, krakenTooth: 0 },
+            crew: [],
+            activeMission: null,
+            missionProgress: 0,
+            cameraYaw: 0,
+            cameraPitch: 0.35,
+            isPointerLocked: false,
+            mobileMode: false,
+            nearVillage: null,
+            nearVillager: null,
+            nearResource: null,
+            nearTrash: null,
+            canBoardShip: false
+        };
+
+        // =========================================================================
+        // 2. WEB AUDIO SYNTHESIZER (Tone.js)
+        // =========================================================================
+        let audioReady = false;
+        let cannonSynth, coinSynth, chopSynth, roarSynth;
+
+        function initAudio() {
+            if (audioReady) return;
+            try {
+                Tone.start();
+                cannonSynth = new Tone.NoiseSynth({
+                    noise: { type: 'brown' },
+                    envelope: { attack: 0.01, decay: 0.45, sustain: 0 }
+                }).toDestination();
+                cannonSynth.volume.value = -6;
+
+                coinSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.2, sustain: 0 }
+                }).toDestination();
+                coinSynth.volume.value = -10;
+
+                chopSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.05,
+                    octaves: 3,
+                    envelope: { attack: 0.005, decay: 0.15, sustain: 0 }
+                }).toDestination();
+                chopSynth.volume.value = -8;
+
+                roarSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.2,
+                    octaves: 4,
+                    envelope: { attack: 0.05, decay: 0.8, sustain: 0.1 }
+                }).toDestination();
+                roarSynth.volume.value = -4;
+
+                audioReady = true;
+            } catch (e) {}
+        }
+
+        function playSound(type) {
+            if (!audioReady) return;
+            try {
+                if (type === 'cannon') cannonSynth.triggerAttackRelease('8n');
+                if (type === 'coin') coinSynth.triggerAttackRelease(['E5', 'B5'], '16n');
+                if (type === 'chop') chopSynth.triggerAttackRelease('G2', '16n');
+                if (type === 'roar') roarSynth.triggerAttackRelease('C1', '2n');
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 3. PROCEDURAL MINECRAFT VOXEL TEXTURES, SUNLIGHT & THREE.JS SCENE
+        // =========================================================================
+        function createVoxelTexture(baseHex, noiseHex, grid = 16) {
+            const c = document.createElement('canvas');
+            c.width = grid;
+            c.height = grid;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, grid, grid);
+            ctx.fillStyle = noiseHex;
+            for (let y = 0; y < grid; y++) {
+                for (let x = 0; x < grid; x++) {
+                    if ((x + y) % 2 === 0 && Math.random() > 0.35) {
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.magFilter = THREE.NearestFilter;
+            tex.minFilter = THREE.NearestFilter;
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        const TEX_GRASS = createVoxelTexture('#2e7d32', '#1b5e20');
+        const TEX_SAND = createVoxelTexture('#e6c27a', '#d4a359');
+        const TEX_STONE = createVoxelTexture('#475569', '#334155');
+        const TEX_WOOD = createVoxelTexture('#6d4c41', '#4e342e');
+        const TEX_WATER = createVoxelTexture('#0284c7', '#0369a1');
+
+        const canvas = document.getElementById('game-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.22;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1e3a5f);
+        scene.fog = new THREE.FogExp2(0x1e3a5f, 0.0012);
+
+        const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 1300);
+
+        // Ambient, Sun & Glowing Sun Orb
+        const hemiLight = new THREE.HemisphereLight(0xfef3c7, 0x0f172a, 0.95);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffedd5, 1.45);
+        dirLight.position.set(150, 230, 120);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 10;
+        dirLight.shadow.camera.far = 650;
+        const d = 210;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        // Blocky Minecraft Sun in the Sky
+        const sunMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(28, 28, 28),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        sunMesh.position.set(280, 360, 220);
+        scene.add(sunMesh);
+
+        // Dynamic Vertex-Animated Voxel Ocean
+        TEX_WATER.repeat.set(65, 65);
+        const oceanGeo = new THREE.PlaneGeometry(2600, 2600, 64, 64);
+        oceanGeo.rotateX(-Math.PI / 2);
+        const oceanBaseY = new Float32Array(oceanGeo.attributes.position.count);
+        for (let i = 0; i < oceanGeo.attributes.position.count; i++) {
+            oceanBaseY[i] = oceanGeo.attributes.position.getY(i);
+        }
+        const oceanMat = new THREE.MeshStandardMaterial({
+            map: TEX_WATER,
+            roughness: 0.22,
+            metalness: 0.28
+        });
+        const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+        oceanMesh.receiveShadow = true;
+        scene.add(oceanMesh);
+
+        // World Entities
+        const islands = [];
+        const villages = [];
+        const villagersList = [];
+        const resourceNodes = [];
+        const trashNodes = []; // Sweepable janitor debris!
+        const islandEnemies = [];
+        const enemyShips = [];
+        const rivalLords = [];
+        const cannonballs = [];
+        const particles = [];
+        const pointLights = [];
+
+        function makeVoxelBox(w, h, d, colorOrMat, x = 0, y = 0, z = 0, castShadow = true) {
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = (colorOrMat instanceof THREE.Material)
+                ? colorOrMat
+                : new THREE.MeshStandardMaterial({ color: colorOrMat, roughness: 0.75 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = castShadow;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function addLanternLight(parent, x, y, z, color = 0xffaa00, intensity = 1.6, dist = 28) {
+            const lantern = makeVoxelBox(0.9, 1.1, 0.9, new THREE.MeshBasicMaterial({ color: 0xfef08a }), x, y, z, false);
+            parent.add(lantern);
+            if (pointLights.length < 18) {
+                const light = new THREE.PointLight(color, intensity, dist);
+                light.position.set(x, y, z);
+                parent.add(light);
+                pointLights.push(light);
+            }
+        }
+
+        // =========================================================================
+        // 4. MEDIEVAL VILLAGES, JANITOR SWEEP PILES, HOUSES & VILLAGERS
+        // =========================================================================
+        const ISLAND_CONFIGS = [
+            { name: 'Port Haven Kingdom', x: 0, z: -70, radius: 46, hasVillage: true, theme: 'medieval' },
+            { name: 'Emerald Shire', x: 185, z: -150, radius: 50, hasVillage: true, theme: 'medieval' },
+            { name: 'Obsidian Keep', x: -200, z: -185, radius: 54, hasVillage: false, theme: 'volcanic' },
+            { name: 'Oakhaven Harbor', x: -175, z: 160, radius: 48, hasVillage: true, theme: 'medieval' },
+            { name: 'Dragonspire Peak', x: 210, z: 175, radius: 56, hasVillage: false, theme: 'volcanic' },
+            { name: 'Golden Crown Citadel', x: 0, z: 255, radius: 46, hasVillage: true, theme: 'medieval' }
+        ];
+
+        const VILLAGER_PROFILES = [
+            { name: 'Mayor Aldric', role: 'Port Haven Mayor', icon: '🧙‍♂️', color: 0x7e22ce, quote: '"Good day, Janitor! Sweep the mud & crate litter in our streets for coins, or chop timber to sell at Freya\'s stall. Once you save 🪙 60, found your own Clan!"' },
+            { name: 'Merchant Freya', role: 'Medieval Trader', icon: '👩‍🌾', color: 0xd97706, quote: '"Bring me Oak Timber, Coconuts, or Crystals! Every coin brings you closer to buying your first Sloop at the Shipyard."' },
+            { name: 'Blacksmith Garin', role: 'Master Shipwright', icon: '🧔', color: 0x475569, quote: '"Save up 🪙 100 Gold and open the Shipyard menu to buy your first Sloop—then you\'ll rise from Janitor to Ship Captain!"' },
+            { name: 'Captain Isolde', role: 'Harbor Warden', icon: '🧝‍♀️', color: 0x059669, quote: '"Once you command a warship, defeat Rival Pirate Lords and the Abyssal Kraken to claim the Pirate King Crown!"' }
+        ];
+
+        function buildWorld() {
+            const sandMat = new THREE.MeshStandardMaterial({ map: TEX_SAND, roughness: 0.9 });
+            const grassMat = new THREE.MeshStandardMaterial({ map: TEX_GRASS, roughness: 0.85 });
+            const stoneMat = new THREE.MeshStandardMaterial({ map: TEX_STONE, roughness: 0.85 });
+            const woodMat = new THREE.MeshStandardMaterial({ map: TEX_WOOD, roughness: 0.8 });
+
+            ISLAND_CONFIGS.forEach((cfg, idx) => {
+                const group = new THREE.Group();
+                group.position.set(cfg.x, 0, cfg.z);
+
+                const baseLayer = makeVoxelBox(cfg.radius * 1.9, 3, cfg.radius * 1.9, cfg.theme === 'volcanic' ? stoneMat : sandMat, 0, 1.5, 0);
+                const midLayer = makeVoxelBox(cfg.radius * 1.55, 3, cfg.radius * 1.55, cfg.theme === 'volcanic' ? stoneMat : grassMat, 0, 4.5, 0);
+                group.add(baseLayer, midLayer);
+
+                const peak1 = makeVoxelBox(cfg.radius * 0.65, 6, cfg.radius * 0.65, cfg.theme === 'volcanic' ? 0x1e293b : grassMat, 0, 9, 0);
+                const peak2 = makeVoxelBox(cfg.radius * 0.35, 7, cfg.radius * 0.35, stoneMat, 0, 15.5, 0);
+                group.add(peak1, peak2);
+
+                addLanternLight(group, 0, 20.5, 0, 0xff9900, 2.0, 45);
+
+                // Wooden Pier / Dock
+                const dockAngle = Math.atan2(-cfg.z, -cfg.x);
+                const dockGroup = new THREE.Group();
+                dockGroup.rotation.y = dockAngle;
+                const dockDist = cfg.radius * 0.95;
+                dockGroup.add(makeVoxelBox(9, 1.2, 24, woodMat, 0, 2.4, dockDist + 8));
+                dockGroup.add(makeVoxelBox(1.2, 6, 1.2, woodMat, -3.6, 4.5, dockDist + 16));
+                dockGroup.add(makeVoxelBox(1.2, 6, 1.2, woodMat, 3.6, 4.5, dockDist + 16));
+                addLanternLight(dockGroup, -3.6, 7.8, dockDist + 16, 0xffaa00, 1.8, 30);
+                addLanternLight(dockGroup, 3.6, 7.8, dockDist + 16, 0xffaa00, 1.8, 30);
+
+                const ringGeo = new THREE.RingGeometry(5, 6.8, 24);
+                ringGeo.rotateX(-Math.PI / 2);
+                const ringMesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+                ringMesh.position.set(0, 0.4, dockDist + 23);
+                dockGroup.add(ringMesh);
+                group.add(dockGroup);
+
+                const dockWorldX = cfg.x + Math.sin(dockAngle) * (dockDist + 23);
+                const dockWorldZ = cfg.z + Math.cos(dockAngle) * (dockDist + 23);
+
+                if (cfg.hasVillage) {
+                    const roofColors = [0x991b1b, 0x1e40af, 0x92400e, 0x5b21b6];
+                    for (let h = 0; h < 3; h++) {
+                        const a = (h * 1.5) + 0.6;
+                        const hx = Math.cos(a) * (cfg.radius * 0.52);
+                        const hz = Math.sin(a) * (cfg.radius * 0.52);
+                        const house = buildMedievalHouse(roofColors[(idx + h) % roofColors.length], stoneMat, woodMat);
+                        house.position.set(hx, 6, hz);
+                        house.rotation.y = -a;
+                        group.add(house);
+                    }
+
+                    // Spawn Janitor Sweepable Debris Piles around the Village!
+                    for (let t = 0; t < 6; t++) {
+                        const ta = (t / 6) * Math.PI * 2 + 0.3;
+                        const td = cfg.radius * (0.42 + (t % 2) * 0.16);
+                        const tx = cfg.x + Math.cos(ta) * td;
+                        const tz = cfg.z + Math.sin(ta) * td;
+                        spawnTrashPile(tx, 6, tz);
+                    }
+
+                    const marketX = Math.cos(dockAngle) * (cfg.radius * 0.58);
+                    const marketZ = Math.sin(dockAngle) * (cfg.radius * 0.58);
+                    const stall = new THREE.Group();
+                    stall.position.set(marketX, 6, marketZ);
+                    stall.add(makeVoxelBox(9, 2.5, 5.5, woodMat, 0, 1.25, 0));
+                    stall.add(makeVoxelBox(9.6, 0.9, 6.2, 0xd97706, 0, 5.8, 0));
+                    stall.add(makeVoxelBox(0.7, 4.5, 0.7, woodMat, -4, 3.5, -2.2));
+                    stall.add(makeVoxelBox(0.7, 4.5, 0.7, woodMat, 4, 3.5, -2.2));
+                    addLanternLight(stall, 0, 5.0, 2.5, 0xffcc33, 1.6, 24);
+                    group.add(stall);
+
+                    villages.push({
+                        name: cfg.name,
+                        x: cfg.x + marketX,
+                        z: cfg.z + marketZ,
+                        dockX: dockWorldX,
+                        dockZ: dockWorldZ
+                    });
+
+                    const prof = VILLAGER_PROFILES[idx % VILLAGER_PROFILES.length];
+                    const vx = cfg.x + marketX + 4;
+                    const vz = cfg.z + marketZ + 3;
+                    const vMesh = createBlockyCharacter(prof.color, 0xfde047, 'villager');
+                    vMesh.position.set(vx, 6, vz);
+                    scene.add(vMesh);
+                    villagersList.push({
+                        ...prof,
+                        villageName: cfg.name,
+                        x: vx,
+                        z: vz,
+                        mesh: vMesh
+                    });
+                }
+
+                // Harvestable Voxel Resources
+                for (let r = 0; r < 6; r++) {
+                    const angle = (r / 6) * Math.PI * 2 + idx;
+                    const dist = cfg.radius * (0.45 + (r % 2) * 0.18);
+                    const rx = cfg.x + Math.cos(angle) * dist;
+                    const rz = cfg.z + Math.sin(angle) * dist;
+
+                    let type = 'wood';
+                    if (cfg.theme === 'volcanic') type = r % 2 === 0 ? 'crystal' : 'crate';
+                    else type = r % 3 === 0 ? 'coconut' : (r % 4 === 0 ? 'crate' : 'wood');
+
+                    spawnResourceNode(type, rx, 6, rz);
+                }
+
+                // Hostile Island Skeletons (spawn away from Port Haven starter center)
+                if (idx > 0) {
+                    for (let s = 0; s < 2; s++) {
+                        const sa = idx + s * 2.5;
+                        const sx = cfg.x + Math.cos(sa) * (cfg.radius * 0.55);
+                        const sz = cfg.z + Math.sin(sa) * (cfg.radius * 0.55);
+                        spawnIslandSkeleton(sx, 6, sz);
+                    }
+                }
+
+                scene.add(group);
+                islands.push({
+                    ...cfg,
+                    dockX: dockWorldX,
+                    dockZ: dockWorldZ
+                });
+            });
+        }
+
+        function spawnTrashPile(x, y, z) {
+            const g = new THREE.Group();
+            g.position.set(x, y, z);
+            // Mud/Leaf/Scrap Voxel Pile with subtle golden sparkle
+            g.add(makeVoxelBox(2.2, 0.5, 2.2, 0x713f12, 0, 0.25, 0));
+            g.add(makeVoxelBox(1.4, 0.6, 1.1, 0xa16207, 0.3, 0.55, -0.2));
+            g.add(makeVoxelBox(0.8, 0.5, 0.8, 0xfef08a, -0.4, 0.5, 0.3));
+            scene.add(g);
+            trashNodes.push({ id: Math.random(), x, y, z, mesh: g, active: true, respawnTimer: 0 });
+        }
+
+        function buildMedievalHouse(roofColor, stoneMat, woodMat) {
+            const h = new THREE.Group();
+            h.add(makeVoxelBox(8, 2, 8, stoneMat, 0, 1, 0));
+            h.add(makeVoxelBox(7.6, 4.5, 7.6, 0xfef3c7, 0, 4.25, 0));
+            h.add(makeVoxelBox(8.1, 4.6, 0.7, woodMat, 0, 4.25, 3.6));
+            h.add(makeVoxelBox(8.1, 4.6, 0.7, woodMat, 0, 4.25, -3.6));
+            h.add(makeVoxelBox(9.2, 1.2, 9.2, roofColor, 0, 7.0, 0));
+            h.add(makeVoxelBox(7.2, 1.2, 7.2, roofColor, 0, 8.2, 0));
+            h.add(makeVoxelBox(5.0, 1.2, 5.0, roofColor, 0, 9.4, 0));
+            h.add(makeVoxelBox(1.8, 3.2, 0.3, 0x451a03, 0, 2.6, 3.85));
+            h.add(makeVoxelBox(1.4, 1.4, 0.3, new THREE.MeshBasicMaterial({ color: 0xfef08a }), -2.2, 4.2, 3.85, false));
+            h.add(makeVoxelBox(1.4, 1.4, 0.3, new THREE.MeshBasicMaterial({ color: 0xfef08a }), 2.2, 4.2, 3.85, false));
+            addLanternLight(h, 1.6, 4.5, 4.4, 0xffaa00, 1.3, 18);
+            return h;
+        }
+
+        function spawnResourceNode(type, x, y, z) {
+            const nodeGroup = new THREE.Group();
+            nodeGroup.position.set(x, y, z);
+
+            if (type === 'wood' || type === 'coconut') {
+                nodeGroup.add(makeVoxelBox(1.6, 8, 1.6, 0x5d4037, 0, 4, 0));
+                nodeGroup.add(makeVoxelBox(7, 2, 7, TEX_GRASS, 0, 8.5, 0));
+                nodeGroup.add(makeVoxelBox(4.5, 2, 4.5, TEX_GRASS, 0, 10.2, 0));
+                if (type === 'coconut') {
+                    nodeGroup.add(makeVoxelBox(1.3, 1.3, 1.3, 0xfacc15, 1.6, 7.0, 0));
+                    nodeGroup.add(makeVoxelBox(1.3, 1.3, 1.3, 0xfacc15, -1.6, 7.0, 1));
+                }
+            } else if (type === 'crystal') {
+                const cMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 });
+                nodeGroup.add(makeVoxelBox(2.2, 4.2, 2.2, cMat, 0, 2.1, 0));
+                nodeGroup.add(makeVoxelBox(1.5, 2.8, 1.5, cMat, 1.6, 1.4, 1.1));
+            } else if (type === 'crate') {
+                nodeGroup.add(makeVoxelBox(3.2, 2.8, 3.2, 0xb45309, 0, 1.4, 0));
+                nodeGroup.add(makeVoxelBox(3.4, 0.6, 3.4, 0xfacc15, 0, 2.2, 0));
+            }
+
+            scene.add(nodeGroup);
+            resourceNodes.push({ id: Math.random(), type, x, y, z, mesh: nodeGroup, active: true, respawnTimer: 0 });
+        }
+
+        // =========================================================================
+        // 5. BLOCKY CHARACTERS (JANITOR BROOM -> PIRATE CUTLASS!), CREW & SHIPS
+        // =========================================================================
+        function createBlockyCharacter(torsoColor, headColor = 0xfde047, roleType = 'player') {
+            const group = new THREE.Group();
+            const torso = makeVoxelBox(2.0, 2.2, 1.0, torsoColor, 0, 3.1, 0);
+            const head = makeVoxelBox(1.35, 1.35, 1.35, headColor, 0, 4.95, 0);
+
+            const leftLeg = makeVoxelBox(0.9, 2.0, 0.9, roleType === 'skeleton' ? 0xe2e8f0 : 0x1e293b, -0.52, 1.0, 0);
+            const rightLeg = makeVoxelBox(0.9, 2.0, 0.9, roleType === 'skeleton' ? 0xe2e8f0 : 0x1e293b, 0.52, 1.0, 0);
+            const leftArm = makeVoxelBox(0.85, 2.0, 0.85, headColor, -1.5, 3.1, 0);
+            const rightArm = makeVoxelBox(0.85, 2.0, 0.85, headColor, 1.5, 3.1, 0);
+
+            if (roleType === 'player') {
+                // Janitor Cap (Swaps to Captain Hat when ship is purchased!)
+                const cap = makeVoxelBox(1.5, 0.45, 1.6, 0x92400e, 0, 5.75, 0.1);
+                group.add(cap);
+
+                // Janitor Broom (Swaps to Cutlass Sword once player owns a ship or clan!)
+                const toolGroup = new THREE.Group();
+                const handle = makeVoxelBox(0.22, 0.22, 3.2, 0x78350f, 0, -0.8, 1.4);
+                const bristles = makeVoxelBox(1.1, 0.45, 0.8, 0xfacc15, 0, -0.8, 3.0);
+                toolGroup.add(handle, bristles);
+                rightArm.add(toolGroup);
+                group.userData.cap = cap;
+                group.userData.toolGroup = toolGroup;
+            } else if (roleType === 'crew' || roleType === 'skeleton') {
+                const hatBrim = makeVoxelBox(2.3, 0.3, 2.3, roleType === 'skeleton' ? 0x7f1d1d : 0x0f172a, 0, 5.65, 0);
+                const hatTop = makeVoxelBox(1.4, 0.8, 1.4, roleType === 'crew' ? torsoColor : 0x1e293b, 0, 6.1, 0);
+                group.add(hatBrim, hatTop);
+
+                const swordHilt = makeVoxelBox(0.3, 0.3, 0.8, 0xfacc15, 0, -0.8, 0.5);
+                const swordBlade = makeVoxelBox(0.18, 0.35, 2.5, roleType === 'skeleton' ? 0x94a3b8 : 0xf8fafc, 0, -0.8, 1.9);
+                rightArm.add(swordHilt, swordBlade);
+            } else if (roleType === 'villager') {
+                const hood = makeVoxelBox(1.6, 0.5, 1.6, 0x92400e, 0, 5.7, 0);
+                group.add(hood);
+            }
+
+            group.add(torso, head, leftLeg, rightLeg, leftArm, rightArm);
+            group.userData.leftLeg = leftLeg;
+            group.userData.rightLeg = rightLeg;
+            group.userData.leftArm = leftArm;
+            group.userData.rightArm = rightArm;
+            return group;
+        }
+
+        const playerGroup = createBlockyCharacter(0x78716c, 0xfde047, 'player');
+        scene.add(playerGroup);
+
+        function upgradePlayerGearVisuals() {
+            // Upgrade Janitor Broom & Cap to Pirate Captain Hat & Cutlass!
+            if (playerGroup.userData.cap) {
+                playerGroup.remove(playerGroup.userData.cap);
+                const hatBrim = makeVoxelBox(2.4, 0.3, 2.4, 0x0f172a, 0, 5.65, 0);
+                const hatTop = makeVoxelBox(1.4, 0.85, 1.4, state.clan.color, 0, 6.15, 0);
+                playerGroup.add(hatBrim, hatTop);
+                playerGroup.userData.cap = null;
+            }
+            if (playerGroup.userData.toolGroup) {
+                const tg = playerGroup.userData.toolGroup;
+                while (tg.children.length) tg.remove(tg.children[0]);
+                tg.add(makeVoxelBox(0.3, 0.3, 0.8, 0xfacc15, 0, -0.8, 0.5));
+                tg.add(makeVoxelBox(0.18, 0.35, 2.6, 0xf8fafc, 0, -0.8, 1.9));
+            }
+        }
+
+        function recruitCrewMember(typeId, free = false) {
+            const spec = CREW_TYPES.find(c => c.id === typeId);
+            if (!spec) return;
+            if (state.crew.length >= 4) {
+                showToast('⚠️ Maximum 4 AI Crewmates aboard!', 'amber');
+                return;
+            }
+            if (!free) {
+                if (state.gold < spec.cost) {
+                    showToast(`❌ Need ${spec.cost} Gold to hire ${spec.name}!`, 'rose');
+                    return;
+                }
+                playSound('coin');
+                state.gold -= spec.cost;
+            }
+
+            const mesh = createBlockyCharacter(spec.color, 0xfde047, 'crew');
+            mesh.position.copy(playerGroup.position);
+            mesh.visible = (state.mode === 'foot');
+            scene.add(mesh);
+
+            state.crew.push({
+                uid: Math.random(),
+                ...spec,
+                mesh,
+                attackTimer: 0
+            });
+
+            if (state.ownedShips.length > 0) rebuildPlayerShip();
+            if (!free) {
+                showToast(`🧑‍🤝‍🧑 ${spec.name} joined your crew!`, 'emerald');
+                renderCrewModal();
+            }
+            updateHUD();
+        }
+
+        function spawnIslandSkeleton(x, y, z) {
+            const mesh = createBlockyCharacter(0x334155, 0xf1f5f9, 'skeleton');
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            islandEnemies.push({
+                id: Math.random(),
+                mesh,
+                homeX: x,
+                homeZ: z,
+                hp: 65,
+                attackTimer: 0
+            });
+        }
+
+        // Player Ship Builder
+        const playerShipGroup = new THREE.Group();
+        function buildShipMesh(shipSpec, clanColor, isEnemy = false, crewList = []) {
+            const group = new THREE.Group();
+            const s = shipSpec.scale;
+
+            const hull = makeVoxelBox(6 * s, 3 * s, 16 * s, shipSpec.color, 0, 1.2 * s, 0);
+            const bow = makeVoxelBox(4.2 * s, 2.6 * s, 4 * s, shipSpec.color, 0, 1.4 * s, 9 * s);
+            const stern = makeVoxelBox(6.2 * s, 2.5 * s, 4.5 * s, 0x451a03, 0, 3.2 * s, -5.5 * s);
+            const deck = makeVoxelBox(5.4 * s, 0.4 * s, 15 * s, 0xb45309, 0, 2.8 * s, 0);
+            group.add(hull, bow, stern, deck);
+
+            addLanternLight(group, 0, 3.5 * s, 10.8 * s, isEnemy ? 0xef4444 : 0xffaa00, 1.4, 24);
+
+            const mastCount = s >= 1.5 ? 2 : 1;
+            for (let m = 0; m < mastCount; m++) {
+                const mz = mastCount === 1 ? 1 * s : (m === 0 ? 3.5 * s : -2.5 * s);
+                const mastH = (11 + (m === 0 ? 2 : 0)) * s;
+                const mast = makeVoxelBox(0.6 * s, mastH, 0.6 * s, 0x451a03, 0, 2.8 * s + mastH / 2, mz);
+                const sail = makeVoxelBox(6.5 * s, 5.5 * s, 0.3 * s, isEnemy ? 0x0f172a : 0xfef3c7, 0, 2.8 * s + mastH * 0.6, mz + 0.4 * s);
+                const flag = makeVoxelBox(2.2 * s, 1.2 * s, 0.2 * s, isEnemy ? 0xef4444 : clanColor, 1.1 * s, 2.8 * s + mastH, mz);
+                group.add(mast, sail, flag);
+            }
+
+            const perSide = Math.max(1, Math.floor(shipSpec.cannons / 2));
+            for (let c = 0; c < perSide; c++) {
+                const cz = ((c / Math.max(1, perSide - 1)) - 0.5) * (9 * s);
+                group.add(makeVoxelBox(1.5 * s, 0.7 * s, 0.7 * s, 0x0f172a, -3.2 * s, 3.1 * s, cz));
+                group.add(makeVoxelBox(1.5 * s, 0.7 * s, 0.7 * s, 0x0f172a, 3.2 * s, 3.1 * s, cz));
+            }
+
+            crewList.forEach((cm, i) => {
+                const miniCrew = createBlockyCharacter(cm.color, 0xfde047, 'crew');
+                miniCrew.scale.setScalar(0.55);
+                const side = i % 2 === 0 ? -1.4 * s : 1.4 * s;
+                const zPos = (2 - i * 1.8) * s;
+                miniCrew.position.set(side, 3.0 * s, zPos);
+                group.add(miniCrew);
+            });
+
+            return group;
+        }
+
+        function rebuildPlayerShip() {
+            if (!state.shipId) return;
+            const spec = SHIPS_CATALOG.find(s => s.id === state.shipId) || SHIPS_CATALOG[0];
+            const pos = playerShipGroup.position.clone();
+            const rot = playerShipGroup.rotation.y;
+
+            while (playerShipGroup.children.length) playerShipGroup.remove(playerShipGroup.children[0]);
+            const mesh = buildShipMesh(spec, state.clan.color, false, state.crew);
+            playerShipGroup.add(mesh);
+
+            // Park at Port Haven Pier if newly purchased
+            if (pos.lengthSq() === 0) {
+                const homeIsl = islands[0];
+                playerShipGroup.position.set(homeIsl.dockX, 0, homeIsl.dockZ + 12);
+            } else {
+                playerShipGroup.position.copy(pos);
+            }
+            playerShipGroup.rotation.y = rot;
+            scene.add(playerShipGroup);
+
+            const guardBonus = state.crew.filter(c => c.id === 'guard').length * 0.15;
+            state.shipMaxHp = Math.round(spec.hp * (state.clan.hpMult + guardBonus));
+            state.shipHp = Math.min(state.shipMaxHp, Math.max(state.shipHp, state.shipMaxHp));
+        }
+
+        // =========================================================================
+        // 6. KRAKEN BOSS, RIVAL PIRATE LORDS & ENEMY FLEETS
+        // =========================================================================
+        const krakenBoss = {
+            active: true,
+            hp: 1500,
+            maxHp: 1500,
+            x: 135,
+            z: 20,
+            group: new THREE.Group(),
+            tentacles: [],
+            attackTimer: 3.0,
+            respawnTimer: 0
+        };
+
+        function buildKrakenBoss() {
+            const g = krakenBoss.group;
+            g.position.set(krakenBoss.x, 0, krakenBoss.z);
+
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.5 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+            const head = makeVoxelBox(14, 18, 14, bodyMat, 0, 8, 0);
+            const crown = makeVoxelBox(10, 8, 10, 0x6d28d9, 0, 20, 0);
+            const eyeL = makeVoxelBox(2.5, 2.5, 1, eyeMat, -4, 10, 7.1, false);
+            const eyeR = makeVoxelBox(2.5, 2.5, 1, eyeMat, 4, 10, 7.1, false);
+            g.add(head, crown, eyeL, eyeR);
+
+            for (let t = 0; t < 8; t++) {
+                const angle = (t / 8) * Math.PI * 2;
+                const tentacle = new THREE.Group();
+                tentacle.position.set(Math.cos(angle) * 14, 0, Math.sin(angle) * 14);
+                tentacle.rotation.y = -angle;
+
+                const seg1 = makeVoxelBox(3.5, 12, 3.5, 0x5b21b6, 0, 5, 0);
+                const seg2 = makeVoxelBox(2.5, 10, 2.5, 0x7c3aed, 0, 14, 2);
+                tentacle.add(seg1, seg2);
+                g.add(tentacle);
+                krakenBoss.tentacles.push({ mesh: tentacle, baseAngle: angle, phase: t * 0.8 });
+            }
+
+            scene.add(g);
+        }
+
+        const RIVAL_NAMES = [
+            { name: 'Lord Blackbeard', fame: 620, color: 0x991b1b, ship: SHIPS_CATALOG[3] },
+            { name: 'Duchess Vane', fame: 480, color: 0x6b21a8, ship: SHIPS_CATALOG[2] },
+            { name: 'Admiral Ironhook', fame: 790, color: 0x1e3a8a, ship: SHIPS_CATALOG[3] }
+        ];
+
+        function spawnRivalLords() {
+            RIVAL_NAMES.forEach((r, idx) => {
+                const angle = (idx / RIVAL_NAMES.length) * Math.PI * 2 + 0.5;
+                const mesh = buildShipMesh(r.ship, r.color, true);
+                mesh.position.set(Math.cos(angle) * 230, 0, Math.sin(angle) * 230);
+                scene.add(mesh);
+
+                rivalLords.push({
+                    ...r,
+                    mesh,
+                    hp: r.ship.hp,
+                    maxHp: r.ship.hp,
+                    speed: r.ship.speed * 0.72,
+                    fireTimer: 2.5 + idx
+                });
+            });
+        }
+
+        function spawnEnemyWarship() {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 160 + Math.random() * 220;
+            const tier = Math.random() > 0.65 ? SHIPS_CATALOG[2] : SHIPS_CATALOG[1];
+            const mesh = buildShipMesh(tier, 0xef4444, true);
+            mesh.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+            scene.add(mesh);
+
+            enemyShips.push({
+                id: Math.random(),
+                name: tier.name,
+                mesh,
+                hp: tier.hp * 0.85,
+                maxHp: tier.hp * 0.85,
+                speed: tier.speed * 0.68,
+                fireTimer: 2 + Math.random() * 3,
+                radius: 7 * tier.scale
+            });
+        }
+
+        // =========================================================================
+        // 7. COMBAT, JANITOR SWEEPING & PROJECTILES
+        // =========================================================================
+        function fireOrAttack() {
+            if (!state.started) return;
+            initAudio();
+
+            if (state.mode === 'ship') {
+                fireCannons();
+            } else {
+                meleeSwordOrBroom();
+            }
+        }
+
+        function meleeSwordOrBroom() {
+            if (state.swordCooldown > 0) return;
+            state.swordCooldown = 0.42;
+            playSound('chop');
+
+            playerGroup.userData.rightArm.rotation.x = -1.6;
+            setTimeout(() => { if (playerGroup.userData.rightArm) playerGroup.userData.rightArm.rotation.x = 0; }, 200);
+
+            // Check Janitor Trash Sweep first
+            if (state.nearTrash) {
+                sweepTrash(state.nearTrash);
+                return;
+            }
+
+            // Check Resource Chop
+            if (state.nearResource) {
+                harvestResource(state.nearResource);
+                return;
+            }
+
+            // Check Skeleton Sword Strike
+            const bucBonus = state.crew.filter(c => c.id === 'buccaneer').length * 0.2;
+            const dmg = (state.ownedShips.length > 0 ? 36 : 18) * (state.clan.dmgMult + bucBonus);
+
+            for (let i = islandEnemies.length - 1; i >= 0; i--) {
+                const sk = islandEnemies[i];
+                if (playerGroup.position.distanceTo(sk.mesh.position) < 9.5) {
+                    sk.hp -= dmg;
+                    spawnExplosion(sk.mesh.position.clone().add(new THREE.Vector3(0, 3, 0)), 0xfacc15, 6);
+                    if (sk.hp <= 0) {
+                        scene.remove(sk.mesh);
+                        islandEnemies.splice(i, 1);
+                        const goldGain = Math.round(35 * state.clan.killGoldMult);
+                        state.gold += goldGain;
+                        addFame(30);
+                        showToast(`💀 Defeated Skeleton! +${goldGain} Gold`, 'emerald');
+                        if (state.activeMission && state.activeMission.type === 'skeleton') advanceMission(1);
+                        updateHUD();
+                    }
+                }
+            }
+        }
+
+        function fireCannons() {
+            if (state.cannonCooldown > 0 || !state.shipId) return;
+            playSound('cannon');
+
+            const spec = SHIPS_CATALOG.find(s => s.id === state.shipId);
+            state.cannonCooldown = Math.max(0.45, 1.15 / state.clan.speedMult);
+
+            // Physics Recoil Roll when firing broadsides!
+            playerShipGroup.rotation.z += 0.08;
+
+            const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerShipGroup.rotation.y);
+            const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerShipGroup.rotation.y);
+
+            const rangerBonus = state.crew.filter(c => c.id === 'ranger').length;
+            const perSide = Math.max(1, Math.floor(spec.cannons / 2) + rangerBonus);
+            const bucBonus = state.crew.filter(c => c.id === 'buccaneer').length * 0.2;
+            const dmg = (30 + (state.cannonLevel - 1) * 12) * (state.clan.dmgMult + bucBonus);
+
+            [-1, 1].forEach(side => {
+                for (let i = 0; i < perSide; i++) {
+                    const offsetZ = ((i / Math.max(1, perSide - 1)) - 0.5) * (6 * spec.scale);
+                    const spawnPos = playerShipGroup.position.clone()
+                        .addScaledVector(forward, offsetZ)
+                        .addScaledVector(right, side * 3.5 * spec.scale);
+                    spawnPos.y = 3.2 * spec.scale;
+
+                    const vel = right.clone().multiplyScalar(side * 98).addScaledVector(forward, 12);
+                    vel.y = 7.5;
+
+                    spawnCannonball(spawnPos, vel, 'player', dmg);
+                }
+            });
+        }
+
+        function spawnCannonball(pos, vel, owner, damage) {
+            const ball = new THREE.Mesh(
+                new THREE.BoxGeometry(1.1, 1.1, 1.1),
+                new THREE.MeshBasicMaterial({ color: owner === 'player' ? 0xfacc15 : (owner === 'kraken' ? 0xc084fc : 0xef4444) })
+            );
+            ball.position.copy(pos);
+            scene.add(ball);
+            cannonballs.push({ mesh: ball, vel, owner, damage, life: 2.6 });
+        }
+
+        function spawnExplosion(pos, color = 0xf97316, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const p = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.1, 1.1, 1.1),
+                    new THREE.MeshBasicMaterial({ color })
+                );
+                p.position.copy(pos);
+                const vel = new THREE.Vector3((Math.random() - 0.5) * 28, Math.random() * 22 + 5, (Math.random() - 0.5) * 28);
+                scene.add(p);
+                particles.push({ mesh: p, vel, life: 0.75 });
+            }
+        }
+
+        // =========================================================================
+        // 8. INPUTS: POINTER LOCK, KEYBOARD & MOBILE JOYSTICK
+        // =========================================================================
+        const keys = {};
+        const joyInput = { x: 0, y: 0, active: false };
+        let playerVelY = 0;
+        let isGrounded = true;
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (!state.started) return;
+            if (e.code === 'Space') { e.preventDefault(); triggerJump(); }
+            if (e.code === 'KeyE') triggerPrimaryInteract();
+            if (e.code === 'KeyF') fireOrAttack();
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        function requestMouseLock() {
+            if (canvas.requestPointerLock) canvas.requestPointerLock();
+        }
+        document.addEventListener('pointerlockchange', () => {
+            state.isPointerLocked = (document.pointerLockElement === canvas);
+            const lbl = document.getElementById('mouselock-label');
+            if (lbl) lbl.textContent = state.isPointerLocked ? 'Locked (ESC)' : 'Lock Mouse';
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (!state.started) return;
+            initAudio();
+            if (!state.mobileMode && !state.isPointerLocked && !isAnyModalOpen()) {
+                requestMouseLock();
+            } else if (state.isPointerLocked && e.button === 0) {
+                fireOrAttack();
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!state.started || !state.isPointerLocked) return;
+            state.cameraYaw -= e.movementX * 0.0032;
+            state.cameraPitch = Math.max(0.08, Math.min(1.25, state.cameraPitch + e.movementY * 0.003));
+        });
+
+        let touchLookId = null, lastTouchX = 0, lastTouchY = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            initAudio();
+            for (let t of e.changedTouches) {
+                if (touchLookId === null && t.clientX > window.innerWidth * 0.35) {
+                    touchLookId = t.identifier;
+                    lastTouchX = t.clientX;
+                    lastTouchY = t.clientY;
+                }
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            for (let t of e.changedTouches) {
+                if (t.identifier === touchLookId) {
+                    state.cameraYaw -= (t.clientX - lastTouchX) * 0.006;
+                    state.cameraPitch = Math.max(0.08, Math.min(1.25, state.cameraPitch + (t.clientY - lastTouchY) * 0.005));
+                    lastTouchX = t.clientX;
+                    lastTouchY = t.clientY;
+                }
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            for (let t of e.changedTouches) {
+                if (t.identifier === touchLookId) touchLookId = null;
+            }
+        });
+
+        const joyZone = document.getElementById('joystick-zone');
+        const joyKnob = document.getElementById('joystick-knob');
+        let joyTouchId = null;
+
+        joyZone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const t = e.changedTouches[0];
+            joyTouchId = t.identifier;
+            joyInput.active = true;
+            updateJoystick(t.clientX, t.clientY);
+        }, { passive: false });
+
+        joyZone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let t of e.changedTouches) {
+                if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        joyZone.addEventListener('touchend', (e) => {
+            for (let t of e.changedTouches) {
+                if (t.identifier === joyTouchId) {
+                    joyTouchId = null;
+                    joyInput.active = false;
+                    joyInput.x = 0;
+                    joyInput.y = 0;
+                    joyKnob.style.transform = `translate(0px, 0px)`;
+                }
+            }
+        });
+
+        function updateJoystick(clientX, clientY) {
+            const rect = joyZone.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const maxR = rect.width / 2 - 20;
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joyInput.x = dx / maxR;
+            joyInput.y = dy / maxR;
+        }
+
+        function toggleMobileControls() {
+            state.mobileMode = !state.mobileMode;
+            joyZone.style.display = state.mobileMode ? 'block' : 'none';
+            showToast(state.mobileMode ? '📱 Mobile Touch Joystick Enabled' : '🖥️ Touch Joystick Hidden', 'sky');
+        }
+
+        if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+            state.mobileMode = true;
+            joyZone.style.display = 'block';
+        }
+
+        // =========================================================================
+        // 9. INTERACTIONS: JANITOR SWEEPING, CLAN CREATION, VILLAGERS & SHIP CAPTAIN
+        // =========================================================================
+        function startAsVillager() {
+            initAudio();
+            state.started = true;
+            state.mode = 'foot';
+
+            // Spawn player directly inside Port Haven Kingdom Village!
+            const homeIsl = islands[0];
+            playerGroup.position.set(homeIsl.x + 4, 6.2, homeIsl.z + 8);
+            playerGroup.visible = true;
+
+            buildKrakenBoss();
+            spawnRivalLords();
+            for (let i = 0; i < 4; i++) spawnEnemyWarship();
+            acceptMission(MISSIONS_POOL[0].id, true);
+
+            document.getElementById('clan-screen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+
+            updateHUD();
+            showToast('🧹 Welcome to Port Haven! Sweep debris (E) & chop trees to earn coins!', 'amber');
+        }
+
+        function sweepTrash(trash) {
+            if (!trash || !trash.active) return;
+            playSound('coin');
+            const wage = 12;
+            state.gold += wage;
+            state.cleanedCount++;
+            addFame(10);
+            spawnExplosion(new THREE.Vector3(trash.x, trash.y + 1, trash.z), 0xfef08a, 6);
+            showToast(`🧹 Swept Village Debris! +🪙 ${wage} Janitor Wage!`, 'yellow');
+
+            trash.active = false;
+            trash.mesh.visible = false;
+            trash.respawnTimer = 16;
+
+            if (state.activeMission && state.activeMission.type === 'clean') {
+                advanceMission(1);
+            }
+            updateHUD();
+        }
+
+        function joinPresetClan(clanKey) {
+            state.clan = CLANS[clanKey];
+            state.hasClan = true;
+            playerGroup.children[0].material.color.setHex(state.clan.color);
+            upgradePlayerGearVisuals();
+            if (state.ownedShips.length > 0) rebuildPlayerShip();
+            toggleModal('clan-modal');
+            playSound('coin');
+            showToast(`🚩 Joined the ${state.clan.name} Clan!`, 'emerald');
+            updateHUD();
+        }
+
+        function createCustomClan() {
+            const nameInput = document.getElementById('custom-clan-name').value.trim();
+            const colorHex = parseInt(document.getElementById('custom-clan-color').value, 16);
+            if (!nameInput) {
+                showToast('⚠️ Enter a name for your new Clan!', 'amber');
+                return;
+            }
+            if (state.gold < 60) {
+                showToast('❌ Need 🪙 60 Gold to found a new Clan! Sweep & sell goods first.', 'rose');
+                return;
+            }
+            state.gold -= 60;
+            state.clan = {
+                id: 'custom',
+                name: nameInput,
+                icon: '👑',
+                color: colorHex,
+                hpMult: 1.2,
+                speedMult: 1.2,
+                dmgMult: 1.2,
+                harvestMult: 1.2,
+                tradeMult: 1.2,
+                killGoldMult: 1.2
+            };
+            state.hasClan = true;
+            playerGroup.children[0].material.color.setHex(colorHex);
+            upgradePlayerGearVisuals();
+            if (state.ownedShips.length > 0) rebuildPlayerShip();
+            toggleModal('clan-modal');
+            playSound('coin');
+            showToast(`👑 Founded Clan "${nameInput}"! (+20% All Stats)`, 'yellow');
+            updateHUD();
+        }
+
+        function triggerJump() {
+            if (state.mode === 'foot' && isGrounded) {
+                playerVelY = 23;
+                isGrounded = false;
+            } else if (state.mode === 'ship') {
+                state.shipVel *= 0.25; // Physics Anchor Drag
+                showToast('⚓ Anchor Dropped! Ship braking.', 'sky');
+            }
+        }
+
+        function triggerPrimaryInteract() {
+            if (!state.started) return;
+            initAudio();
+
+            if (state.mode === 'ship') {
+                const nearestIsland = getNearestIsland(playerShipGroup.position.x, playerShipGroup.position.z);
+                if (nearestIsland && nearestIsland.dist < nearestIsland.island.radius + 32) {
+                    state.mode = 'foot';
+                    state.shipVel = 0;
+                    playerGroup.position.set(nearestIsland.island.dockX, 4, nearestIsland.island.dockZ);
+                    playerGroup.visible = true;
+                    state.crew.forEach((c, idx) => {
+                        c.mesh.visible = true;
+                        c.mesh.position.set(nearestIsland.island.dockX + (idx + 1) * 2.2, 4, nearestIsland.island.dockZ);
+                    });
+                    showToast(`⚓ Docked at ${nearestIsland.island.name}!`, 'emerald');
+                    updateHUD();
+                } else {
+                    showToast('⛵ Sail closer to an island pier to dock!', 'amber');
+                }
+                return;
+            }
+
+            if (state.nearTrash) {
+                sweepTrash(state.nearTrash);
+                return;
+            }
+            if (state.nearVillager) {
+                openVillagerDialogue(state.nearVillager);
+                return;
+            }
+            if (state.nearVillage) {
+                toggleModal('inventory-modal');
+                return;
+            }
+            if (state.nearResource) {
+                harvestResource(state.nearResource);
+                return;
+            }
+            if (state.canBoardShip && state.ownedShips.length > 0) {
+                state.mode = 'ship';
+                playerGroup.visible = false;
+                state.crew.forEach(c => { c.mesh.visible = false; });
+                rebuildPlayerShip();
+                showToast('⛵ All hands on deck! Ready to sail!', 'sky');
+                updateHUD();
+            } else if (state.ownedShips.length === 0) {
+                showToast('🚢 Earn 🪙 100 Gold & open Shipyard to buy your first Sloop!', 'amber');
+            }
+        }
+
+        function openVillagerDialogue(v) {
+            document.getElementById('villager-icon').textContent = v.icon;
+            document.getElementById('villager-name').textContent = v.name;
+            document.getElementById('villager-role').textContent = `${v.role} • ${v.villageName}`;
+            document.getElementById('villager-dialogue').textContent = v.quote;
+            toggleModal('villager-modal');
+        }
+
+        function villagerGiftOrHeal() {
+            state.shipHp = state.shipMaxHp;
+            playSound('coin');
+            toggleModal('villager-modal');
+            showToast('🍖 Villagers blessed your crew & restored stamina!', 'emerald');
+            updateHUD();
+        }
+
+        function teleportToShip() {
+            if (state.ownedShips.length === 0) {
+                showToast('⚠️ Buy your first ship in the Shipyard first!', 'amber');
+                return;
+            }
+            if (state.mode === 'ship') {
+                playerShipGroup.position.set(0, 0, -15);
+                state.shipVel = 0;
+                showToast('🧭 Warped back to Port Haven Harbor!', 'sky');
+                return;
+            }
+            state.mode = 'ship';
+            playerGroup.visible = false;
+            state.crew.forEach(c => { c.mesh.visible = false; });
+            rebuildPlayerShip();
+            showToast('⛵ Boarded your vessel!', 'sky');
+            updateHUD();
+        }
+
+        function harvestResource(node) {
+            if (!node || !node.active) return;
+            playSound('chop');
+            const yieldAmt = Math.max(1, Math.round(1 * state.clan.harvestMult));
+            state.inventory[node.type] += yieldAmt;
+            spawnExplosion(new THREE.Vector3(node.x, node.y + 3, node.z), 0xfacc15, 8);
+            showToast(`+${yieldAmt} ${RESOURCES[node.type].icon} ${RESOURCES[node.type].name}`, 'emerald');
+            node.active = false;
+            node.mesh.visible = false;
+            node.respawnTimer = 18;
+            if (state.activeMission && state.activeMission.type === 'harvest' && state.activeMission.targetType === node.type) {
+                advanceMission(yieldAmt);
+            }
+            updateHUD();
+        }
+
+        function sellAllCargo() {
+            if (!state.nearVillage && !state.nearVillager) {
+                showToast('⚠️ Walk up to a Village Market Stall or Trader to sell cargo!', 'rose');
+                return;
+            }
+            let totalItems = 0, totalGold = 0;
+            Object.keys(state.inventory).forEach(k => {
+                const count = state.inventory[k];
+                if (count > 0) {
+                    totalItems += count;
+                    totalGold += Math.round(count * RESOURCES[k].value * state.clan.tradeMult);
+                    state.inventory[k] = 0;
+                }
+            });
+            if (totalItems === 0) {
+                showToast('🎒 Cargo hold is empty!', 'amber');
+                return;
+            }
+            playSound('coin');
+            state.gold += totalGold;
+            addFame(totalItems * 15);
+            showToast(`💰 Sold ${totalItems} cargo for +${totalGold} Gold!`, 'yellow');
+            renderCargoModal();
+            updateHUD();
+        }
+
+        function addFame(amount) {
+            state.fame += amount;
+            if (state.fame >= 1000 && !state.isPirateKing) {
+                state.isPirateKing = true;
+                playSound('coin');
+                showToast('👑 FROM JANITOR TO PIRATE KING! ALL HAIL YOUR MAJESTY! 👑', 'yellow');
+            }
+        }
+
+        function acceptMission(missionId, silent = false) {
+            const m = MISSIONS_POOL.find(x => x.id === missionId);
+            if (!m) return;
+            state.activeMission = m;
+            state.missionProgress = 0;
+            if (!silent) {
+                toggleModal('missions-modal');
+                showToast(`📜 Accepted Quest: ${m.title}`, 'amber');
+            }
+            updateHUD();
+        }
+
+        function advanceMission(amount) {
+            if (!state.activeMission) return;
+            state.missionProgress += amount;
+            if (state.missionProgress >= state.activeMission.req) {
+                playSound('coin');
+                state.gold += state.activeMission.reward;
+                addFame(state.activeMission.fame || 100);
+                showToast(`🏆 QUEST COMPLETE! +${state.activeMission.reward} Gold & Fame!`, 'yellow');
+                state.activeMission = null;
+                state.missionProgress = 0;
+            }
+            updateHUD();
+        }
+
+        function buyOrEquipShip(shipId) {
+            const spec = SHIPS_CATALOG.find(s => s.id === shipId);
+            if (!spec) return;
+            if (state.ownedShips.includes(shipId)) {
+                state.shipId = shipId;
+                rebuildPlayerShip();
+                showToast(`⛵ Commanding ${spec.name}!`, 'sky');
+            } else {
+                if (state.gold < spec.price) {
+                    showToast(`❌ Need 🪙 ${spec.price} Gold! Sweep & sell resources to earn more.`, 'rose');
+                    return;
+                }
+                playSound('coin');
+                const isFirstShip = (state.ownedShips.length === 0);
+                state.gold -= spec.price;
+                state.ownedShips.push(shipId);
+                state.shipId = shipId;
+                upgradePlayerGearVisuals();
+                rebuildPlayerShip();
+                addFame(100);
+
+                // Board the newly built vessel right away!
+                state.mode = 'ship';
+                playerGroup.visible = false;
+                state.crew.forEach(c => { c.mesh.visible = false; });
+
+                if (isFirstShip) {
+                    showToast(`🎉 PROMOTED TO SHIP CAPTAIN! Built & Boarded ${spec.name}!`, 'yellow');
+                } else {
+                    showToast(`🎉 Built & Boarded ${spec.name}!`, 'emerald');
+                }
+            }
+            renderShipyardModal();
+            updateHUD();
+        }
+
+        function repairShip() {
+            if (!state.shipId) return showToast('⚠️ Buy a ship first!', 'amber');
+            if (state.shipHp >= state.shipMaxHp) return showToast('✨ Hull already at 100%!', 'sky');
+            if (state.gold < 40) return showToast('❌ Need 40 Gold!', 'rose');
+            playSound('coin');
+            state.gold -= 40;
+            state.shipHp = state.shipMaxHp;
+            showToast('🔧 Hull Repaired!', 'emerald');
+            updateHUD();
+        }
+
+        function upgradeCannons() {
+            if (!state.shipId) return showToast('⚠️ Buy a ship first!', 'amber');
+            const cost = state.cannonLevel * 150;
+            if (state.gold < cost) return showToast(`❌ Need ${cost} Gold!`, 'rose');
+            playSound('coin');
+            state.gold -= cost;
+            state.cannonLevel++;
+            showToast(`🔥 Cannons Upgraded to Lv.${state.cannonLevel}!`, 'amber');
+            renderShipyardModal();
+            updateHUD();
+        }
+
+        // =========================================================================
+        // 10. MODALS, HUD & RADAR
+        // =========================================================================
+        const ALL_MODALS = ['clan-modal', 'crew-modal', 'villager-modal', 'missions-modal', 'shipyard-modal', 'inventory-modal'];
+        function isAnyModalOpen() {
+            return ALL_MODALS.some(id => !document.getElementById(id).classList.contains('hidden'));
+        }
+
+        function toggleModal(modalId) {
+            const el = document.getElementById(modalId);
+            const isHidden = el.classList.contains('hidden');
+            ALL_MODALS.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                document.getElementById(id).classList.remove('flex');
+            });
+            if (isHidden) {
+                if (document.pointerLockElement) document.exitPointerLock();
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+                if (modalId === 'crew-modal') renderCrewModal();
+                if (modalId === 'missions-modal') renderMissionsModal();
+                if (modalId === 'shipyard-modal') renderShipyardModal();
+                if (modalId === 'inventory-modal') renderCargoModal();
+            }
+        }
+
+        function renderCrewModal() {
+            const list = document.getElementById('crew-list');
+            list.innerHTML = CREW_TYPES.map(c => {
+                const count = state.crew.filter(x => x.id === c.id).length;
+                return `
+                    <div class="bg-stone-900/90 p-4 rounded border border-amber-700/40 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold text-base text-white">${c.icon} ${c.name}</span>
+                                <span class="text-xs font-bold text-yellow-400">🪙 ${c.cost}</span>
+                            </div>
+                            <div class="text-[11px] text-purple-300 font-semibold mb-1">${c.role} • Hired: ${count}</div>
+                            <p class="text-xs text-amber-100/75 mb-3">${c.bonusDesc}</p>
+                        </div>
+                        <button onclick="recruitCrewMember('${c.id}')" class="rblx-btn w-full py-2 bg-purple-700 hover:bg-purple-600 font-bold text-xs">
+                            Recruit Companion (${state.crew.length}/4)
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMissionsModal() {
+            const board = document.getElementById('rivals-board');
+            const entries = [
+                { name: `You (${state.clan.name})`, fame: state.fame, highlight: true },
+                ...rivalLords.map(r => ({ name: r.name, fame: r.fame, highlight: false }))
+            ].sort((a, b) => b.fame - a.fame);
+
+            board.innerHTML = entries.map((e, idx) => `
+                <div class="p-2 rounded ${e.highlight ? 'bg-amber-900/60 border border-amber-400' : 'bg-stone-950/70 border border-white/10'}">
+                    <div class="font-bold truncate">${idx === 0 ? '👑' : '#' + (idx + 1)} ${e.name}</div>
+                    <div class="text-amber-300">${e.fame} Fame</div>
+                </div>
+            `).join('');
+
+            const list = document.getElementById('missions-list');
+            list.innerHTML = MISSIONS_POOL.map(m => {
+                const isActive = state.activeMission && state.activeMission.id === m.id;
+                return `
+                    <div class="bg-stone-900/90 p-3.5 rounded border ${isActive ? 'border-amber-400' : 'border-white/10'} flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-sm text-white flex items-center gap-2">
+                                ${m.title}
+                                ${isActive ? '<span class="text-[10px] bg-amber-500 text-stone-950 px-2 py-0.5 rounded font-extrabold">ACTIVE</span>' : ''}
+                            </div>
+                            <div class="text-xs text-amber-100/75 mt-0.5">${m.desc}</div>
+                            <div class="text-xs text-yellow-400 font-bold mt-1">Reward: 🪙 ${m.reward} • 👑 +${m.fame} Fame</div>
+                        </div>
+                        <button onclick="acceptMission('${m.id}')" class="rblx-btn ${isActive ? 'bg-stone-700' : 'bg-amber-500 text-stone-950'} px-3.5 py-2 font-extrabold text-xs shrink-0">
+                            ${isActive ? 'Active' : 'Accept'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderShipyardModal() {
+            document.getElementById('cannon-lvl').textContent = state.cannonLevel;
+            document.getElementById('cannon-cost').textContent = state.cannonLevel * 150;
+            const list = document.getElementById('ships-list');
+            list.innerHTML = SHIPS_CATALOG.map(s => {
+                const owned = state.ownedShips.includes(s.id);
+                const equipped = state.shipId === s.id;
+                return `
+                    <div class="bg-stone-900/90 p-4 rounded border ${equipped ? 'border-sky-400' : 'border-white/10'} flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <h4 class="font-bold text-base text-white">⛵ ${s.name}</h4>
+                                <span class="text-xs font-bold ${owned ? 'text-emerald-400' : 'text-yellow-400'}">
+                                    ${owned ? 'OWNED' : '🪙 ' + s.price}
+                                </span>
+                            </div>
+                            <p class="text-xs text-amber-100/75 mb-3">${s.desc}</p>
+                            <div class="grid grid-cols-3 gap-1 text-[11px] bg-black/50 p-2 rounded mb-3 text-center">
+                                <div><span class="text-stone-400">HP:</span> <b class="text-emerald-300">${s.hp}</b></div>
+                                <div><span class="text-stone-400">SPD:</span> <b class="text-sky-300">${s.speed}</b></div>
+                                <div><span class="text-stone-400">GUNS:</span> <b class="text-rose-300">${s.cannons}</b></div>
+                            </div>
+                        </div>
+                        <button onclick="buyOrEquipShip('${s.id}')" class="rblx-btn w-full py-2 font-extrabold text-xs ${equipped ? 'bg-stone-700 text-stone-300' : (owned ? 'bg-sky-500 text-stone-950' : 'bg-yellow-500 text-stone-950')}">
+                            ${equipped ? 'Commanding' : (owned ? 'Board Vessel' : 'Buy & Become Captain')}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCargoModal() {
+            const list = document.getElementById('cargo-list');
+            let totalVal = 0;
+            list.innerHTML = Object.keys(RESOURCES).map(k => {
+                const res = RESOURCES[k];
+                const count = state.inventory[k];
+                const unitPrice = Math.round(res.value * state.clan.tradeMult);
+                const subTotal = count * unitPrice;
+                totalVal += subTotal;
+                return `
+                    <div class="bg-stone-900/80 p-3 rounded border border-white/10 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${res.icon}</span>
+                            <div>
+                                <div class="font-bold text-sm text-white">${res.name}</div>
+                                <div class="text-xs text-amber-200/60">Value: 🪙 ${unitPrice} each</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-extrabold text-base text-white">x${count}</div>
+                            <div class="text-xs text-yellow-400 font-bold">🪙 ${subTotal}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('cargo-total-value').textContent = `🪙 ${totalVal}`;
+        }
+
+        function showToast(msg, color = 'amber') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const bgMap = {
+                amber: 'bg-amber-500 text-stone-950',
+                emerald: 'bg-emerald-500 text-stone-950',
+                sky: 'bg-sky-400 text-stone-950',
+                rose: 'bg-rose-700 text-white',
+                yellow: 'bg-yellow-400 text-stone-950'
+            };
+            el.className = `${bgMap[color] || bgMap.amber} px-4 py-2 rounded font-extrabold text-xs md:text-sm shadow-xl border-2 border-white/70 transition-all duration-300 font-ui`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2500);
+        }
+
+        function getRankName() {
+            if (state.isPirateKing || state.fame >= 1000) return '👑 PIRATE KING';
+            if (state.fame >= 650) return '⚔️ Sea Emperor';
+            if (state.ownedShips.includes('galleon') || state.ownedShips.includes('leviathan')) return '🏴‍☠️ Fleet Admiral';
+            if (state.ownedShips.length > 0) return '⛵ Ship Captain';
+            if (state.hasClan) return `🚩 ${state.clan.name} Recruit`;
+            return '🧹 Village Janitor';
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-clan-badge').textContent = state.clan.icon;
+            document.getElementById('hud-rank-title').textContent = getRankName();
+            document.getElementById('hud-mode-badge').textContent = state.mode === 'ship' ? 'AT HELM' : 'ON FOOT';
+            document.getElementById('hud-gold').textContent = state.gold;
+            document.getElementById('hud-fame').textContent = state.fame;
+            document.getElementById('hud-crew-count').textContent = state.crew.length;
+
+            const shipPanel = document.getElementById('ship-status-panel');
+            const warpBtn = document.getElementById('btn-warp-ship');
+            const fireBtn = document.getElementById('btn-fire');
+
+            if (state.ownedShips.length > 0 && state.shipId) {
+                shipPanel.classList.remove('hidden');
+                shipPanel.classList.add('flex');
+                warpBtn.classList.remove('hidden');
+                const spec = SHIPS_CATALOG.find(s => s.id === state.shipId);
+                document.getElementById('hud-ship-name').textContent = `⛵ ${spec.name}`;
+                document.getElementById('hud-ship-hp-text').textContent = `${Math.max(0, Math.round(state.shipHp))} / ${state.shipMaxHp} HP`;
+                document.getElementById('hud-ship-hp-bar').style.width = `${Math.max(0, Math.min(100, (state.shipHp / state.shipMaxHp) * 100))}%`;
+                fireBtn.textContent = state.mode === 'ship' ? '💣 FIRE BROADSIDE' : '⚔️ SLASH / CHOP';
+            } else {
+                shipPanel.classList.add('hidden');
+                warpBtn.classList.add('hidden');
+                fireBtn.textContent = '🧹 SWEEP / CHOP';
+            }
+
+            const cargoCount = Object.values(state.inventory).reduce((a, b) => a + b, 0);
+            document.getElementById('hud-cargo-count').textContent = cargoCount;
+
+            if (state.activeMission) {
+                document.getElementById('hud-mission-title').textContent = state.activeMission.title;
+                document.getElementById('hud-mission-desc').textContent = state.activeMission.desc;
+                document.getElementById('hud-mission-progress').textContent = `${state.missionProgress} / ${state.activeMission.req}`;
+                document.getElementById('hud-mission-reward').textContent = `🪙 ${state.activeMission.reward}`;
+            } else {
+                document.getElementById('hud-mission-title').textContent = 'Ready for Orders';
+                document.getElementById('hud-mission-desc').textContent = 'Open Quests to pick your next adventure!';
+                document.getElementById('hud-mission-progress').textContent = '';
+                document.getElementById('hud-mission-reward').textContent = '';
+            }
+        }
+
+        function getNearestIsland(x, z) {
+            let best = null, bestDist = Infinity;
+            islands.forEach(isl => {
+                const d = Math.hypot(x - isl.x, z - isl.z);
+                if (d < bestDist) { bestDist = d; best = isl; }
+            });
+            return best ? { island: best, dist: bestDist } : null;
+        }
+
+        const radarCanvas = document.getElementById('radar-canvas');
+        const radarCtx = radarCanvas.getContext('2d');
+
+        function drawRadar() {
+            const w = radarCanvas.width, h = radarCanvas.height, cx = w / 2, cy = h / 2, scale = 0.15;
+            radarCtx.clearRect(0, 0, w, h);
+            const refPos = state.mode === 'ship' ? playerShipGroup.position : playerGroup.position;
+
+            islands.forEach(isl => {
+                const rx = cx + (isl.x - refPos.x) * scale;
+                const ry = cy + (isl.z - refPos.z) * scale;
+                radarCtx.fillStyle = isl.hasVillage ? '#22c55e' : '#64748b';
+                radarCtx.fillRect(rx - 5, ry - 5, 10, 10);
+            });
+
+            if (krakenBoss.active) {
+                const kx = cx + (krakenBoss.x - refPos.x) * scale;
+                const ky = cy + (krakenBoss.z - refPos.z) * scale;
+                radarCtx.beginPath();
+                radarCtx.arc(kx, ky, 4.5, 0, Math.PI * 2);
+                radarCtx.fillStyle = '#c084fc';
+                radarCtx.fill();
+            }
+
+            rivalLords.forEach(rv => {
+                const rx = cx + (rv.mesh.position.x - refPos.x) * scale;
+                const ry = cy + (rv.mesh.position.z - refPos.z) * scale;
+                radarCtx.fillStyle = '#facc15';
+                radarCtx.fillRect(rx - 3, ry - 3, 6, 6);
+            });
+            enemyShips.forEach(en => {
+                const rx = cx + (en.mesh.position.x - refPos.x) * scale;
+                const ry = cy + (en.mesh.position.z - refPos.z) * scale;
+                radarCtx.fillStyle = '#ef4444';
+                radarCtx.fillRect(rx - 2, ry - 2, 4, 4);
+            });
+
+            radarCtx.save();
+            radarCtx.translate(cx, cy);
+            radarCtx.rotate(state.mode === 'ship' ? -playerShipGroup.rotation.y : -playerGroup.rotation.y);
+            radarCtx.beginPath();
+            radarCtx.moveTo(0, -6); radarCtx.lineTo(4, 5); radarCtx.lineTo(-4, 5);
+            radarCtx.closePath();
+            radarCtx.fillStyle = '#ffffff';
+            radarCtx.fill();
+            radarCtx.restore();
+        }
+
+        // =========================================================================
+        // 11. MAIN SIMULATION, OCEAN WAVES & BUOYANCY PHYSICS LOOP
+        // =========================================================================
+        buildWorld();
+        const clock = new THREE.Clock();
+
+        function animateOceanWaves(time) {
+            const pos = oceanGeo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const z = pos.getZ(i);
+                const wave = Math.sin(x * 0.03 + time * 1.8) * 0.45 + Math.cos(z * 0.03 + time * 1.4) * 0.45;
+                pos.setY(i, oceanBaseY[i] + wave);
+            }
+            pos.needsUpdate = true;
+        }
+
+        function updateSimulation(dt) {
+            const nowSec = performance.now() * 0.001;
+            animateOceanWaves(nowSec);
+
+            if (!state.started) {
+                const t = nowSec * 0.25;
+                camera.position.set(Math.cos(t) * 115, 55, Math.sin(t) * 115 - 40);
+                camera.lookAt(0, 6, -70);
+                return;
+            }
+
+            if (state.cannonCooldown > 0) state.cannonCooldown -= dt;
+            if (state.swordCooldown > 0) state.swordCooldown -= dt;
+
+            const alchemists = state.crew.filter(c => c.id === 'alchemist').length;
+            if (alchemists > 0 && state.shipHp < state.shipMaxHp) {
+                state.shipHp = Math.min(state.shipMaxHp, state.shipHp + alchemists * 3.5 * dt);
+            }
+
+            let moveForward = 0, moveTurn = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1;
+            if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) moveTurn += 1;
+            if (keys['KeyD'] || keys['ArrowRight']) moveTurn -= 1;
+            if (joyInput.active) { moveForward = -joyInput.y; moveTurn = -joyInput.x; }
+
+            // -----------------------------------------------------------------
+            // MODE A: SAILING SHIP WITH MOMENTUM & BUOYANCY PHYSICS
+            // -----------------------------------------------------------------
+            if (state.mode === 'ship' && state.shipId) {
+                const spec = SHIPS_CATALOG.find(s => s.id === state.shipId);
+                const topSpeed = spec.speed * state.clan.speedMult;
+
+                // Inertia & Water Drag Physics
+                const accel = 28.0;
+                const waterDrag = 0.965;
+                state.shipVel += moveForward * accel * dt;
+                state.shipVel *= Math.pow(waterDrag, dt * 60);
+                state.shipVel = Math.max(-topSpeed * 0.45, Math.min(topSpeed, state.shipVel));
+
+                const targetAngVel = moveTurn * spec.turnSpeed * (0.4 + 0.6 * Math.min(1, Math.abs(state.shipVel) / 8 + 0.35));
+                state.shipAngVel += (targetAngVel - state.shipAngVel) * 6.0 * dt;
+                playerShipGroup.rotation.y += state.shipAngVel * dt;
+
+                const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerShipGroup.rotation.y);
+                const nextPos = playerShipGroup.position.clone().addScaledVector(fwd, state.shipVel * dt);
+
+                let blocked = false;
+                islands.forEach(isl => {
+                    if (Math.hypot(nextPos.x - isl.x, nextPos.z - isl.z) < isl.radius + 5) {
+                        blocked = true;
+                        state.shipVel *= -0.35; // Elastic hull bounce off shoreline
+                    }
+                });
+                if (!blocked) playerShipGroup.position.copy(nextPos);
+
+                // Wave Buoyancy Pitch, Heave & Turning Bank Roll
+                const waveHeave = Math.sin(playerShipGroup.position.x * 0.03 + nowSec * 1.8) * 0.45 + Math.cos(playerShipGroup.position.z * 0.03 + nowSec * 1.4) * 0.45;
+                playerShipGroup.position.y = waveHeave;
+                playerShipGroup.rotation.x = Math.cos(nowSec * 1.6) * 0.035 - (state.shipVel / topSpeed) * 0.04;
+                playerShipGroup.rotation.z += ((-state.shipAngVel * 0.14) - playerShipGroup.rotation.z) * 5.0 * dt;
+
+                // Spawn white water wake particles when moving fast
+                if (Math.abs(state.shipVel) > 8 && Math.random() < 0.35) {
+                    const wakePos = playerShipGroup.position.clone().addScaledVector(fwd, -7 * spec.scale);
+                    wakePos.y = 0.3;
+                    spawnExplosion(wakePos, 0xe0f2fe, 1);
+                }
+
+                const nearIsl = getNearestIsland(playerShipGroup.position.x, playerShipGroup.position.z);
+                const promptEl = document.getElementById('interact-prompt');
+                if (nearIsl && nearIsl.dist < nearIsl.island.radius + 32) {
+                    promptEl.classList.remove('hidden');
+                    document.getElementById('interact-text').textContent = `Dock at ${nearIsl.island.name}`;
+                    document.getElementById('btn-action-e').textContent = `⚓ Dock (E)`;
+                } else {
+                    promptEl.classList.add('hidden');
+                    document.getElementById('btn-action-e').textContent = `✋ Interact (E)`;
+                }
+
+                const camDist = 24 + spec.scale * 10;
+                const camX = playerShipGroup.position.x - Math.sin(state.cameraYaw + playerShipGroup.rotation.y) * camDist * Math.cos(state.cameraPitch);
+                const camZ = playerShipGroup.position.z - Math.cos(state.cameraYaw + playerShipGroup.rotation.y) * camDist * Math.cos(state.cameraPitch);
+                const camY = playerShipGroup.position.y + Math.sin(state.cameraPitch) * camDist + 4;
+                camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.14);
+                camera.lookAt(playerShipGroup.position.x, playerShipGroup.position.y + 4, playerShipGroup.position.z);
+            }
+
+            // -----------------------------------------------------------------
+            // MODE B: ON FOOT (VILLAGER / JANITOR / CAPTAIN ON ISLAND)
+            // -----------------------------------------------------------------
+            else if (state.mode === 'foot') {
+                const walkSpeed = 20;
+                const camFwd = new THREE.Vector3(-Math.sin(state.cameraYaw), 0, -Math.cos(state.cameraYaw));
+                const camRight = new THREE.Vector3(Math.cos(state.cameraYaw), 0, -Math.sin(state.cameraYaw));
+                const moveVec = new THREE.Vector3().addScaledVector(camFwd, moveForward).addScaledVector(camRight, -moveTurn);
+
+                if (moveVec.lengthSq() > 0.01) {
+                    moveVec.normalize();
+                    playerGroup.position.addScaledVector(moveVec, walkSpeed * dt);
+                    playerGroup.rotation.y = Math.atan2(moveVec.x, moveVec.z);
+                    const swing = Math.sin(performance.now() * 0.015) * 0.65;
+                    playerGroup.userData.leftLeg.rotation.x = swing;
+                    playerGroup.userData.rightLeg.rotation.x = -swing;
+                    playerGroup.userData.leftArm.rotation.x = -swing;
+                    playerGroup.userData.rightArm.rotation.x = swing;
+                } else {
+                    playerGroup.userData.leftLeg.rotation.x = 0;
+                    playerGroup.userData.rightLeg.rotation.x = 0;
+                    playerGroup.userData.leftArm.rotation.x = 0;
+                    playerGroup.userData.rightArm.rotation.x = 0;
+                }
+
+                const nearIsl = getNearestIsland(playerGroup.position.x, playerGroup.position.z);
+                let groundY = 0.5;
+                if (nearIsl && nearIsl.dist < nearIsl.island.radius * 1.1) {
+                    groundY = nearIsl.dist < nearIsl.island.radius * 0.85 ? 6.0 : 3.0;
+                }
+                playerVelY -= 55 * dt;
+                playerGroup.position.y += playerVelY * dt;
+                if (playerGroup.position.y <= groundY) {
+                    playerGroup.position.y = groundY;
+                    playerVelY = 0;
+                    isGrounded = true;
+                }
+
+                // AI Crew Companions: Follow Player & Auto-Attack Nearby Skeletons
+                state.crew.forEach((c, idx) => {
+                    c.attackTimer = Math.max(0, c.attackTimer - dt);
+                    let targetEnemy = null;
+                    let minSkelDist = 22;
+                    islandEnemies.forEach(sk => {
+                        const d = c.mesh.position.distanceTo(sk.mesh.position);
+                        if (d < minSkelDist) { minSkelDist = d; targetEnemy = sk; }
+                    });
+
+                    const dest = targetEnemy
+                        ? targetEnemy.mesh.position
+                        : new THREE.Vector3(
+                            playerGroup.position.x + Math.cos(idx * 1.8) * 3.8,
+                            playerGroup.position.y,
+                            playerGroup.position.z + Math.sin(idx * 1.8) * 3.8
+                        );
+
+                    const toDest = new THREE.Vector3().subVectors(dest, c.mesh.position);
+                    toDest.y = 0;
+                    if (toDest.length() > (targetEnemy ? 3.2 : 1.5)) {
+                        toDest.normalize();
+                        c.mesh.position.addScaledVector(toDest, 18 * dt);
+                        c.mesh.rotation.y = Math.atan2(toDest.x, toDest.z);
+                        const sw = Math.sin(performance.now() * 0.015 + idx) * 0.6;
+                        c.mesh.userData.leftLeg.rotation.x = sw;
+                        c.mesh.userData.rightLeg.rotation.x = -sw;
+                    }
+                    c.mesh.position.y = playerGroup.position.y;
+
+                    if (targetEnemy && minSkelDist <= 4.0 && c.attackTimer <= 0) {
+                        c.attackTimer = 1.1;
+                        targetEnemy.hp -= c.dmg;
+                        spawnExplosion(targetEnemy.mesh.position.clone().add(new THREE.Vector3(0, 3, 0)), 0xa855f7, 4);
+                        if (targetEnemy.hp <= 0) {
+                            const sIdx = islandEnemies.indexOf(targetEnemy);
+                            if (sIdx !== -1) {
+                                scene.remove(targetEnemy.mesh);
+                                islandEnemies.splice(sIdx, 1);
+                                state.gold += 30;
+                                addFame(25);
+                                showToast(`🧑‍🤝‍🧑 ${c.name} slew a Skeleton! +30 Gold`, 'emerald');
+                                if (state.activeMission && state.activeMission.type === 'skeleton') advanceMission(1);
+                                updateHUD();
+                            }
+                        }
+                    }
+                });
+
+                // Context Checks: Trash Piles, Villagers, Markets, Resources, Owned Ship
+                state.nearTrash = null;
+                let minTrashDist = 8.5;
+                trashNodes.forEach(tr => {
+                    if (!tr.active) return;
+                    const d = Math.hypot(playerGroup.position.x - tr.x, playerGroup.position.z - tr.z);
+                    if (d < minTrashDist) { minTrashDist = d; state.nearTrash = tr; }
+                });
+
+                state.nearVillager = null;
+                villagersList.forEach(v => {
+                    if (Math.hypot(playerGroup.position.x - v.x, playerGroup.position.z - v.z) < 9) state.nearVillager = v;
+                });
+
+                state.nearVillage = null;
+                villages.forEach(v => {
+                    if (Math.hypot(playerGroup.position.x - v.x, playerGroup.position.z - v.z) < 13) state.nearVillage = v;
+                });
+
+                state.nearResource = null;
+                let minResDist = 9;
+                resourceNodes.forEach(r => {
+                    if (!r.active) return;
+                    const d = Math.hypot(playerGroup.position.x - r.x, playerGroup.position.z - r.z);
+                    if (d < minResDist) { minResDist = d; state.nearResource = r; }
+                });
+
+                state.canBoardShip = (state.ownedShips.length > 0) &&
+                    Math.hypot(playerGroup.position.x - playerShipGroup.position.x, playerGroup.position.z - playerShipGroup.position.z) < 28;
+
+                const promptEl = document.getElementById('interact-prompt');
+                const promptText = document.getElementById('interact-text');
+                const actionBtn = document.getElementById('btn-action-e');
+
+                if (state.nearTrash) {
+                    promptEl.classList.remove('hidden');
+                    promptText.textContent = `Sweep Village Debris (+🪙 12)`;
+                    actionBtn.textContent = `🧹 Sweep (E)`;
+                } else if (state.nearVillager) {
+                    promptEl.classList.remove('hidden');
+                    promptText.textContent = `Talk to ${state.nearVillager.name}`;
+                    actionBtn.textContent = `💬 Talk (E)`;
+                } else if (state.nearVillage) {
+                    promptEl.classList.remove('hidden');
+                    promptText.textContent = `Sell Goods at ${state.nearVillage.name}`;
+                    actionBtn.textContent = `💰 Market (E)`;
+                } else if (state.nearResource) {
+                    promptEl.classList.remove('hidden');
+                    promptText.textContent = `Harvest ${RESOURCES[state.nearResource.type].name}`;
+                    actionBtn.textContent = `🪓 Harvest (E)`;
+                } else if (state.canBoardShip) {
+                    promptEl.classList.remove('hidden');
+                    promptText.textContent = `Board Your Ship`;
+                    actionBtn.textContent = `⛵ Board (E)`;
+                } else {
+                    promptEl.classList.add('hidden');
+                    actionBtn.textContent = `✋ Interact (E)`;
+                }
+
+                const dist = 13.5;
+                const cx = playerGroup.position.x + Math.sin(state.cameraYaw) * dist * Math.cos(state.cameraPitch);
+                const cz = playerGroup.position.z + Math.cos(state.cameraYaw) * dist * Math.cos(state.cameraPitch);
+                const cy = playerGroup.position.y + Math.sin(state.cameraPitch) * dist + 4;
+                camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.2);
+                camera.lookAt(playerGroup.position.x, playerGroup.position.y + 3.8, playerGroup.position.z);
+            }
+
+            // -----------------------------------------------------------------
+            // ISLAND SKELETON AI
+            // -----------------------------------------------------------------
+            islandEnemies.forEach(sk => {
+                if (state.mode === 'foot') {
+                    const d = sk.mesh.position.distanceTo(playerGroup.position);
+                    if (d < 24 && d > 3.2) {
+                        const dir = new THREE.Vector3().subVectors(playerGroup.position, sk.mesh.position);
+                        dir.y = 0; dir.normalize();
+                        sk.mesh.position.addScaledVector(dir, 10 * dt);
+                        sk.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+                    }
+                }
+            });
+
+            // -----------------------------------------------------------------
+            // KRAKEN BOSS ANIMATION & ATTACKS
+            // -----------------------------------------------------------------
+            const krakenBar = document.getElementById('kraken-boss-bar');
+            if (krakenBoss.active) {
+                const t = performance.now() * 0.002;
+                krakenBoss.group.position.y = Math.sin(t) * 1.5;
+                krakenBoss.tentacles.forEach(tn => {
+                    tn.mesh.rotation.z = Math.sin(t * 1.6 + tn.phase) * 0.35;
+                });
+
+                const distToKraken = Math.hypot(playerShipGroup.position.x - krakenBoss.x, playerShipGroup.position.z - krakenBoss.z);
+                if (state.mode === 'ship' && distToKraken < 145) {
+                    krakenBar.classList.remove('hidden');
+                    krakenBar.classList.add('flex');
+                    document.getElementById('kraken-hp-text').textContent = `${Math.max(0, Math.round(krakenBoss.hp))} / ${krakenBoss.maxHp}`;
+                    document.getElementById('kraken-hp-fill').style.width = `${(krakenBoss.hp / krakenBoss.maxHp) * 100}%`;
+
+                    krakenBoss.attackTimer -= dt;
+                    if (krakenBoss.attackTimer <= 0) {
+                        krakenBoss.attackTimer = 2.6;
+                        playSound('roar');
+                        const aim = new THREE.Vector3().subVectors(playerShipGroup.position, krakenBoss.group.position).normalize().multiplyScalar(82);
+                        aim.y = 8;
+                        spawnCannonball(new THREE.Vector3(krakenBoss.x, 12, krakenBoss.z), aim, 'kraken', 26);
+                    }
+                } else {
+                    krakenBar.classList.add('hidden');
+                    krakenBar.classList.remove('flex');
+                }
+            } else {
+                krakenBar.classList.add('hidden');
+                krakenBoss.respawnTimer -= dt;
+                if (krakenBoss.respawnTimer <= 0) {
+                    krakenBoss.active = true;
+                    krakenBoss.hp = krakenBoss.maxHp;
+                    krakenBoss.group.visible = true;
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // RIVAL PIRATE LORDS & ENEMY SHIPS AI
+            // -----------------------------------------------------------------
+            const allHostileShips = [...enemyShips, ...rivalLords];
+            allHostileShips.forEach((en, idx) => {
+                const toPlayer = new THREE.Vector3().subVectors(playerShipGroup.position, en.mesh.position);
+                const dist = toPlayer.length();
+                en.mesh.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+
+                if (dist > 45 && state.mode === 'ship') {
+                    const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), en.mesh.rotation.y);
+                    en.mesh.position.addScaledVector(fwd, en.speed * dt);
+                }
+                en.mesh.position.y = Math.sin(performance.now() * 0.003 + idx) * 0.35;
+
+                if (state.mode === 'ship' && dist < 120) {
+                    en.fireTimer -= dt;
+                    if (en.fireTimer <= 0) {
+                        en.fireTimer = 3.0 + Math.random() * 1.5;
+                        const aim = toPlayer.clone().normalize().multiplyScalar(78);
+                        aim.y = 6.5;
+                        spawnCannonball(en.mesh.position.clone().add(new THREE.Vector3(0, 4, 0)), aim, 'enemy', en.fame ? 22 : 16);
+                    }
+                }
+            });
+
+            // -----------------------------------------------------------------
+            // CANNONBALL COLLISIONS
+            // -----------------------------------------------------------------
+            for (let i = cannonballs.length - 1; i >= 0; i--) {
+                const b = cannonballs[i];
+                b.life -= dt;
+                b.vel.y -= 18 * dt;
+                b.mesh.position.addScaledVector(b.vel, dt);
+                let hit = false;
+
+                if (b.owner === 'player') {
+                    if (krakenBoss.active && b.mesh.position.distanceTo(new THREE.Vector3(krakenBoss.x, 8, krakenBoss.z)) < 18) {
+                        hit = true;
+                        krakenBoss.hp -= b.damage;
+                        spawnExplosion(b.mesh.position, 0xc084fc, 8);
+                        if (krakenBoss.hp <= 0) {
+                            krakenBoss.active = false;
+                            krakenBoss.group.visible = false;
+                            krakenBoss.respawnTimer = 45;
+                            playSound('roar');
+                            spawnExplosion(new THREE.Vector3(krakenBoss.x, 10, krakenBoss.z), 0xa855f7, 35);
+                            const bounty = Math.round(750 * state.clan.killGoldMult);
+                            state.gold += bounty;
+                            state.inventory.krakenTooth += 1;
+                            addFame(450);
+                            showToast(`🐙 SLAYED THE ABYSSAL KRAKEN! +${bounty} Gold & Kraken Fang!`, 'yellow');
+                            if (state.activeMission && state.activeMission.type === 'kraken') advanceMission(1);
+                            updateHUD();
+                        }
+                    }
+
+                    if (!hit) {
+                        for (let r = rivalLords.length - 1; r >= 0; r--) {
+                            const rv = rivalLords[r];
+                            if (b.mesh.position.distanceTo(rv.mesh.position) < 12) {
+                                hit = true;
+                                rv.hp -= b.damage;
+                                spawnExplosion(b.mesh.position, 0xfacc15, 7);
+                                if (rv.hp <= 0) {
+                                    playSound('cannon');
+                                    spawnExplosion(rv.mesh.position, 0xfacc15, 28);
+                                    scene.remove(rv.mesh);
+                                    rivalLords.splice(r, 1);
+                                    const bounty = Math.round(450 * state.clan.killGoldMult);
+                                    state.gold += bounty;
+                                    addFame(300);
+                                    showToast(`👑 DEFEATED RIVAL ${rv.name.toUpperCase()}! +${bounty} Gold & +300 Fame!`, 'yellow');
+                                    if (state.activeMission && state.activeMission.type === 'kill') advanceMission(1);
+                                    updateHUD();
+                                }
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!hit) {
+                        for (let j = enemyShips.length - 1; j >= 0; j--) {
+                            const en = enemyShips[j];
+                            if (b.mesh.position.distanceTo(en.mesh.position) < en.radius + 3.5) {
+                                hit = true;
+                                en.hp -= b.damage;
+                                spawnExplosion(b.mesh.position, 0xfacc15, 6);
+                                if (en.hp <= 0) {
+                                    playSound('cannon');
+                                    spawnExplosion(en.mesh.position, 0xef4444, 22);
+                                    scene.remove(en.mesh);
+                                    enemyShips.splice(j, 1);
+                                    const bounty = Math.round(140 * state.clan.killGoldMult);
+                                    state.gold += bounty;
+                                    addFame(90);
+                                    showToast(`💥 Sunk Enemy ${en.name}! +${bounty} Gold!`, 'yellow');
+                                    if (state.activeMission && state.activeMission.type === 'kill') advanceMission(1);
+                                    updateHUD();
+                                }
+                                break;
+                            }
+                        }
+                    }
+                } else if (state.mode === 'ship') {
+                    if (b.mesh.position.distanceTo(playerShipGroup.position) < 8.5) {
+                        hit = true;
+                        state.shipHp -= b.damage;
+                        spawnExplosion(b.mesh.position, 0xef4444, 6);
+                        updateHUD();
+                        if (state.shipHp <= 0) {
+                            state.shipHp = state.shipMaxHp;
+                            state.shipVel = 0;
+                            playerShipGroup.position.set(0, 0, -15);
+                            showToast('💀 Ship Sunk! Respawned at Port Haven Harbor.', 'rose');
+                            updateHUD();
+                        }
+                    }
+                }
+
+                if (hit || b.mesh.position.y < 0 || b.life <= 0) {
+                    if (!hit && b.mesh.position.y < 0) spawnExplosion(b.mesh.position, 0xe0f2fe, 4);
+                    scene.remove(b.mesh);
+                    cannonballs.splice(i, 1);
+                }
+            }
+
+            // Resource & Trash Respawns & Particles
+            resourceNodes.forEach(r => {
+                if (!r.active) {
+                    r.respawnTimer -= dt;
+                    if (r.respawnTimer <= 0) { r.active = true; r.mesh.visible = true; }
+                }
+            });
+            trashNodes.forEach(tr => {
+                if (!tr.active) {
+                    tr.respawnTimer -= dt;
+                    if (tr.respawnTimer <= 0) { tr.active = true; tr.mesh.visible = true; }
+                }
+            });
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                p.vel.y -= 35 * dt;
+                p.mesh.position.addScaledVector(p.vel, dt);
+                p.mesh.scale.setScalar(Math.max(0.01, p.life));
+                if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
+            }
+
+            if (enemyShips.length < 4 && Math.random() < 0.01) spawnEnemyWarship();
+            drawRadar();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            updateSimulation(dt);
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = function () { animate(); };
+    </script>
+</body>
+</html>
